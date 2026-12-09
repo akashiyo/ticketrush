@@ -11,6 +11,7 @@ import { CONFIG, type Config } from "../../commun/config.js";
 import { ConsommateurKafka } from "../../commun/evenements/consommateur-kafka.js";
 import { ProjeterEvenement } from "../application/projeter-evenement.js";
 import { LectureFicheEnCache } from "./lecture-fiche-en-cache.js";
+import { mesurerDecalage } from "./metriques-catalogue.js";
 import { evenementDuFait, traduireMessage } from "./projection.js";
 
 /** Groupe de consommateurs de la projection : les instances du Cœur se partagent les partitions. */
@@ -41,8 +42,10 @@ export class TachesCatalogue implements OnApplicationBootstrap, OnApplicationShu
         const fait = traduireMessage(valeur);
         if (!fait) return;
         await this.projeter.executer(fait);
-        // Toujours invalider : même une publication remplace une fiche « inconnue » en cache.
-        await this.fiches.invalider(evenementDuFait(fait));
+        // Toujours invalider puis précharger : même une publication remplace une fiche
+        // « inconnue » en cache, et la fiche est prête avant l'arrivée des acheteurs (ADR 015).
+        await this.fiches.rafraichir(evenementDuFait(fait));
+        mesurerDecalage((JSON.parse(valeur) as { survenuLe?: string }).survenuLe);
         this.journal.debug(`projeté : ${evenementDuFait(fait)}`);
       },
     );

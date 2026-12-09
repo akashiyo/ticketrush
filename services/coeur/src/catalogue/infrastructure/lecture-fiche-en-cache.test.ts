@@ -110,4 +110,29 @@ describe("LectureFicheEnCache", () => {
 
     expect(await lecture.lire("evt-1")).toEqual(fiche);
   });
+
+  it("précharge la fiche à la projection : la lecture suivante ne touche pas la base", async () => {
+    const interne = { lire: vi.fn(async () => fiche) };
+    const cache = cacheEnMemoire();
+    cache.valeurs.set("catalogue:fiche:evt-1", "null"); // fiche « inconnue » mise en cache avant
+    const lecture = new LectureFicheEnCache(interne, cache, { attendre: async () => {} });
+
+    await lecture.rafraichir("evt-1");
+    expect(interne.lire).toHaveBeenCalledTimes(1);
+
+    expect(await lecture.lire("evt-1")).toEqual(fiche);
+    expect(interne.lire).toHaveBeenCalledTimes(1);
+  });
+
+  it("un préchargement qui échoue n'empêche pas l'invalidation", async () => {
+    const cache = cacheEnMemoire();
+    cache.valeurs.set("catalogue:fiche:evt-1", JSON.stringify({ ...fiche, titre: "Ancien" }));
+    const lecture = new LectureFicheEnCache(
+      { lire: async () => Promise.reject(new Error("base indisponible")) },
+      cache,
+    );
+
+    await lecture.rafraichir("evt-1");
+    expect(cache.valeurs.has("catalogue:fiche:evt-1")).toBe(false);
+  });
 });

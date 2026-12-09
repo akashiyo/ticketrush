@@ -34,7 +34,8 @@ const ESSAIS = 40;
  * - **Contre l'avalanche** : quand la fiche du concert en vente expire, une seule requête la
  *   recharge, grâce à un verrou Redis ; les autres attendent quelques millisecondes et relisent.
  * - Durée de vie de 10 min ± 10 % : les clés n'expirent pas toutes en même temps.
- * - **Invalidation** immédiate à la réception d'EvenementModifie ou TarifModifie (projection).
+ * - **Invalidation** immédiate à la réception d'EvenementModifie ou TarifModifie (projection),
+ *   suivie du **préchargement** de la fiche (`rafraichir`).
  * - Redis en panne : on lit directement la base (dégradation gracieuse), sans erreur pour l'acheteur.
  */
 export class LectureFicheEnCache implements LectureFiche {
@@ -77,6 +78,21 @@ export class LectureFicheEnCache implements LectureFiche {
 
   async invalider(evenementId: string): Promise<void> {
     await this.cache.supprimer(cle(evenementId));
+  }
+
+  /**
+   * Invalide puis **précharge** la fiche (ADR 015) : appelé par la projection à chaque
+   * publication ou modification, pour que la première vague d'acheteurs trouve la fiche en cache
+   * au lieu de solliciter la base. L'invalidation doit réussir (sinon la projection rejoue le
+   * message) ; le préchargement, lui, est un bonus : en cas d'échec, la première lecture le fera.
+   */
+  async rafraichir(evenementId: string): Promise<void> {
+    await this.invalider(evenementId);
+    try {
+      await this.recharger(evenementId);
+    } catch (erreur) {
+      this.journal.warn(`Préchargement de la fiche impossible : ${(erreur as Error).message}`);
+    }
   }
 
   private async recharger(evenementId: string): Promise<FicheEvenement | null> {
