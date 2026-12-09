@@ -7,7 +7,7 @@
 # Contenu actuel : les 4 stockages (PostgreSQL, Redis, Redpanda, Meilisearch),
 # Keycloak, le Cœur, le faux prestataire de paiement, la file d'attente, l'application
 # web (Nginx), Traefik, point d'entrée unique : http://localhost:8000 (ADR 013), et
-# l'observabilité, Grafana : http://localhost:3000 (ADR 017). L'Analytique s'ajoutera ensuite.
+# l'Analytique temps réel (ADR 019) et l'observabilité, Grafana : http://localhost:3000 (ADR 017).
 #
 # Couper le paiement (démo de panne en soutenance) : docker compose stop faux-paiement
 #
@@ -412,6 +412,62 @@ services:
         limits:
           cpus: "2"
           memory: 512m
+
+  # Analytique temps réel (P2, ADR 019) : consomme les faits de vente de Redpanda, agrège dans
+  # Redis, et pousse le tableau de bord en direct des organisateurs par SSE (/api/analytique).
+  # Hors du chemin d'achat : l'arrêter ne touche pas la vente ; au redémarrage, elle rattrape
+  # les événements depuis sa dernière position validée (scénario D-2).
+  analytique:
+    build:
+      context: .
+      dockerfile: services/analytique/Dockerfile
+    image: ticketrush/analytique:dev
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+    environment:
+      <<: *telemetrie
+      OTEL_SERVICE_NAME: analytique
+      PORT: "3000"
+      REDIS_URL: redis://redis:6379
+      KAFKA_BROKERS: redpanda:9092
+      # Jetons des organisateurs, émis par Keycloak (ADR 010).
+      AUTH_EMETTEUR: http://localhost:${TRAEFIK_PORT:-8000}/auth/realms/ticketrush
+      AUTH_JWKS_URL: http://keycloak:8080/auth/realms/ticketrush/protocol/openid-connect/certs
+      AUTH_AUDIENCE: ticketrush-api
+    ports:
+      # Accès direct pour le développement ; les organisateurs passent par Traefik.
+      - "127.0.0.1:${ANALYTIQUE_PORT:-3004}:3000"
+    labels:
+      # /api/analytique/… → Analytique (ADR 013). Plus long que /api : prioritaire sur le Cœur.
+      traefik.enable: "true"
+      traefik.http.services.analytique.loadbalancer.server.port: "3000"
+      traefik.http.middlewares.analytique-prefixe.stripprefix.prefixes: /api/analytique
+      traefik.http.routers.analytique.rule: PathPrefix(`/api/analytique`)
+      traefik.http.routers.analytique.priority: "50"
+      traefik.http.routers.analytique.entrypoints: web
+      traefik.http.routers.analytique.service: analytique
+      traefik.http.routers.analytique.middlewares: analytique-debit,analytique-prefixe
+      traefik.http.middlewares.analytique-debit.ratelimit.average: "10"
+      traefik.http.middlewares.analytique-debit.ratelimit.burst: "20"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/sante').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256m
 
   # Application web (React), servie par Nginx derrière Traefik : http://localhost:8000 (ADR 013).
   web:

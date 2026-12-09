@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    // La vérification des types (étape « typecheck » de la CI) passe avant le build :
+    // les paquets partagés sont lus depuis leurs sources, sans attendre leur dist/.
+    "paths": {
+      "@ticketrush/contrats": ["../../packages/contrats/src/index.ts"],
+      "@ticketrush/observabilite": ["../../packages/observabilite/src/index.ts"]
+    }
+  },
+  "include": ["src"]
+}

@@ -26,6 +26,11 @@ http:
       priority: 59
       entryPoints: [web]
       service: indisponible
+    analytique-secours:
+      rule: "PathPrefix(`/api/analytique`)"
+      priority: 49
+      entryPoints: [web]
+      service: indisponible
     coeur-paiement-secours:
       rule: "Method(`POST`) && PathRegexp(`^/api/reservations/[^/]+/paiement$`)"
       priority: 59

@@ -24,7 +24,7 @@ workspace "TicketRush" "Billetterie à forte affluence pour concerts et événem
             identite = container "Fournisseur d'identité" "Connexion OpenID Connect (code + PKCE), rôles, identifiant d'organisation dans les jetons." "Keycloak 26"
             fileAttente = container "File d'attente" "Entrée dans la vente, position, admission au débit réglé, jetons d'accès signés, anti-robots." "NestJS, Node.js 24"
             coeur = container "Cœur" "Monolithe modulaire : Catalogue, Réservation, Organisateurs. Réservation atomique, Outbox, projection du catalogue." "NestJS, Node.js 24"
-            analytique = container "Analytique" "Traitement en flux des événements de vente, dashboard en direct des organisateurs." "NestJS, KafkaJS" "Prevu"
+            analytique = container "Analytique" "Traitement en flux des événements de vente, dashboard en direct des organisateurs." "NestJS, KafkaJS"
             baseDeDonnees = container "Base de données" "Source de vérité : un schéma par module du Cœur, Row-Level Security ; base de Keycloak." "PostgreSQL 18" "BaseDeDonnees"
             cache = container "Redis" "File d'attente (sorted set), anti-rejeu des jetons, cache du catalogue, agrégats de l'analytique." "Redis 8, persistance AOF" "BaseDeDonnees"
             broker = container "Broker d'événements" "Événements de vente publiés par l'Outbox, rejouables, registre de schémas." "Redpanda (protocole Kafka)" "File"
@@ -93,7 +93,7 @@ workspace "TicketRush" "Billetterie à forte affluence pour concerts et événem
                     deploymentNode "faux-paiement" "Arrêté pendant la démo de panne (D-1)." "Image construite · 0,5 CPU · 256 Mo" {
                         softwareSystemInstance paiement
                     }
-                    deploymentNode "analytique" "Pas encore livré." "Image construite" "Prevu" {
+                    deploymentNode "analytique" "Rattrape les événements à son redémarrage (D-2)." "Image construite · 0,5 CPU · 256 Mo" {
                         containerInstance analytique
                     }
                     deploymentNode "postgres" "Volume postgres-data." "postgres:18-alpine · 2 CPU · 1 Go" {

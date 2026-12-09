@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useState } from "react";
-import { useLocation } from "react-router";
+import { Link, useLocation } from "react-router";
 
 import { useAuth } from "../../auth/auth";
 import { ErreurApi } from "../../commun/api-file";
@@ -65,6 +65,9 @@ function Tableau() {
     <>
       {erreur && <p role="alert">{messageErreur(erreur)}</p>}
       <h2>Vos événements</h2>
+      <p>
+        <Link to="/organisateur/direct">Suivre les ventes en direct</Link>
+      </p>
       {evenements.data.length === 0 && <p>Aucun événement pour le moment.</p>}
       <ul className={styles.resultats}>
         {evenements.data.map((e) => (

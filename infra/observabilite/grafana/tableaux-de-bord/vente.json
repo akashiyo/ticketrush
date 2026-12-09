@@ -592,23 +592,76 @@
           "legendFormat": "Recherche (99 %)",
           "instant": true,
           "expr": "clamp_min(1 - (1 - sum(increase(traefik_router_request_duration_seconds_bucket{router=~\"coeur-recherche(-secours)?@(docker|file)\", le=\"0.3\", code!~\"5..\"}[$__range])) / sum(increase(traefik_router_request_duration_seconds_count{router=~\"coeur-recherche(-secours)?@(docker|file)\"}[$__range]))) / 0.01, 0)"
+        },
+        {
+          "refId": "E",
+          "legendFormat": "Fraîcheur analytique (95 %)",
+          "instant": true,
+          "expr": "clamp_min(1 - (1 - sum(increase(ticketrush_analytique_fraicheur_seconds_bucket{le=\"5\"}[$__range])) / sum(increase(ticketrush_analytique_fraicheur_seconds_count[$__range]))) / 0.05, 0)"
         }
       ]
     },
     {
       "id": 16,
-      "type": "text",
+      "type": "stat",
       "title": "Fraîcheur analytique · 95 % < 5 s",
+      "description": "Part des faits de vente (PlaceBloquee, BlocageExpire, BilletEmis) pris en compte par l'Analytique moins de 5 s après leur instant dans le Cœur (survenuLe), donc visibles dans le tableau de bord des organisateurs (P-4, ADR 018, 019). Mesuré dans l'Analytique : arrêtée, elle ne mesure rien, mais rattrape à son retour et ces faits comptent alors comme en retard.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
       "gridPos": {
         "h": 6,
         "w": 8,
         "x": 16,
         "y": 13
       },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 2,
+          "noValue": "pas de vente",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 0.95
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
       "options": {
-        "mode": "markdown",
-        "content": "**Non mesuré pour l'instant** : l'Analytique (module N3) n'est pas encore livrée.\n\nSLI prévu : part des événements de vente visibles dans le dashboard des organisateurs moins de 5 s après leur émission (écart entre l'heure de `BilletEmis` et son arrivée dans les agrégats).\n\nDéfinitions de tous les SLO : `docs/exploitation/slo.md`."
-      }
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Vente",
+          "instant": true,
+          "expr": "sum(increase(ticketrush_analytique_fraicheur_seconds_bucket{le=\"5\"}[$__range])) / sum(increase(ticketrush_analytique_fraicheur_seconds_count[$__range]))"
+        },
+        {
+          "refId": "B",
+          "legendFormat": "30 jours",
+          "instant": true,
+          "expr": "sum(increase(ticketrush_analytique_fraicheur_seconds_bucket{le=\"5\"}[30d])) / sum(increase(ticketrush_analytique_fraicheur_seconds_count[30d]))"
+        }
+      ]
     },
     {
       "id": 17,
