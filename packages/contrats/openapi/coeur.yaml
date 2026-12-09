@@ -1,0 +1,711 @@
+openapi: 3.1.0
+
+info:
+  title: TicketRush — Cœur (Catalogue, Réservation, Organisateurs)
+  version: 1.0.0
+  description: |
+    Contrat P1 → navigateur et P2 (ADR 005) : API REST du Cœur. Fournisseur : P1. Toute
+    modification est relue par P2 et vérifiée en CI (fonction de fitness « compatibilité des
+    contrats », ADR 021) ; un test du Cœur vérifie que ce contrat décrit exactement les routes du
+    code.
+
+    Derrière Traefik, toutes les routes sont servies sous le préfixe `/api` (ADR 013), retiré avant
+    d'atteindre le Cœur.
+
+    Évolution compatible uniquement : ajouter une route, un champ de réponse ou un paramètre
+    optionnel. Jamais supprimer ni renommer, jamais rendre obligatoire ce qui ne l'était pas.
+
+    Les montants sont en centimes d'euro (entiers). Les dates sont au format ISO 8601.
+
+servers:
+  - url: http://localhost:8000/api
+    description: Par le point d'entrée Traefik (navigateur)
+  - url: http://coeur:3000
+    description: Depuis les autres conteneurs du Compose
+
+tags:
+  - name: Catalogue
+    description: Recherche et fiches publiques, sans compte (ADR 014, 015)
+  - name: Réservation
+    description: Plan de salle, blocage d'une place, paiement (ADR 003, 005, 011)
+  - name: Organisateurs
+    description: Back-office multi-tenant, isolé par Row-Level Security (ADR 016, 023)
+  - name: Exploitation
+    description: Contrôle de santé
+
+paths:
+  /sante:
+    get:
+      tags: [Exploitation]
+      operationId: sante
+      summary: Le Cœur répond et PostgreSQL aussi
+      security: []
+      responses:
+        "200":
+          description: Sain
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [statut]
+                properties:
+                  statut:
+                    type: string
+                    enum: [ok]
+        "503":
+          $ref: "#/components/responses/Erreur"
+
+  /catalogue/recherche:
+    get:
+      tags: [Catalogue]
+      operationId: rechercherEvenements
+      summary: Recherche des événements publiés
+      description: |
+        Par mots (titre, artiste, salle, ville ; fautes de frappe tolérées), filtrée par ville,
+        genre et dates (`du` et `au` inclus), triée par date. Servie par Meilisearch seul : 503 si
+        l'index est indisponible, sans effet sur la vente (scénario P-3).
+      security: []
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 100, default: "" } }
+        - { name: ville, in: query, schema: { type: string, maxLength: 100 } }
+        - { name: genre, in: query, schema: { type: string, maxLength: 100 } }
+        - { name: du, in: query, schema: { type: string, format: date } }
+        - { name: au, in: query, schema: { type: string, format: date } }
+        - {
+            name: page,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 1000, default: 1 },
+          }
+        - {
+            name: parPage,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 50, default: 20 },
+          }
+      responses:
+        "200":
+          description: Une page de résultats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultatRecherche"
+        "400":
+          $ref: "#/components/responses/Erreur"
+        "503":
+          $ref: "#/components/responses/Erreur"
+
+  /catalogue/evenements/{evenementId}:
+    get:
+      tags: [Catalogue]
+      operationId: lireFiche
+      summary: Fiche publique d'un événement publié
+      description: Lue derrière le cache Redis (ADR 015) ; repli sur PostgreSQL si Redis tombe.
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/EvenementId"
+      responses:
+        "200":
+          description: La fiche
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FicheEvenement"
+        "400":
+          $ref: "#/components/responses/Erreur"
+        "404":
+          $ref: "#/components/responses/Erreur"
+
+  /evenements/{evenementId}/plan:
+    get:
+      tags: [Réservation]
+      operationId: lirePlan
+      summary: Plan de salle et disponibilités (indicatives)
+      description: |
+        Lecture indicative, rafraîchie au plus toutes les 2 s (dette D-016) : une place affichée
+        libre peut être prise une seconde plus tard. Seul le blocage décide (ADR 003).
+      security:
+        - jetonKeycloak: []
+      parameters:
+        - $ref: "#/components/parameters/EvenementId"
+      responses:
+        "200":
+          description: Le plan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlanDeSalle"
+        "400":
+          $ref: "#/components/responses/Erreur"
+        "401":
+          $ref: "#/components/responses/Erreur"
+        "403":
+          $ref: "#/components/responses/Erreur"
+        "404":
+          $ref: "#/components/responses/Erreur"
+
+  /evenements/{evenementId}/blocages:
+    post:
+      tags: [Réservation]
+      operationId: bloquerPlace
+      summary: Bloque une place 10 minutes pour l'acheteur admis
+      description: |
+        Exige le rôle `acheteur` et le jeton d'accès remis par la File d'attente (ADR 011), lié à
+        cet acheteur et à cette vente, utilisable pour **un seul** blocage réussi. Une place prise
+        est refusée immédiatement (409) et le jeton reste utilisable pour une autre place.
+      security:
+        - jetonKeycloak: []
+      parameters:
+        - $ref: "#/components/parameters/EvenementId"
+        - name: Jeton-Acces
+          in: header
+          required: true
+          description: Jeton d'admission JWT ES256 émis par la File d'attente
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  description: Siège numéroté choisi par l'acheteur
+                  additionalProperties: false
+                  required: [siegeId]
+                  properties:
+                    siegeId: { type: string, format: uuid }
+                - type: object
+                  description: Placement libre (fosse) dans une catégorie
+                  additionalProperties: false
+                  required: [categorieId]
+                  properties:
+                    categorieId: { type: string, format: uuid }
+      responses:
+        "201":
+          description: Place bloquée
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Blocage"
+        "400":
+          $ref: "#/components/responses/Erreur"
+        "401":
+          $ref: "#/components/responses/Erreur"
+        "403":
+          description: Jeton d'accès absent, invalide, expiré, déjà utilisé, ou d'un autre acheteur ou d'une autre vente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Erreur"
+        "409":
+          description: Place déjà prise
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Erreur"
+        "503":
+          description: Vérification du jeton momentanément indisponible ; réessayer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Erreur"
+
+  /reservations/{reservationId}/paiement:
+    post:
+      tags: [Réservation]
+      operationId: payerReservation
+      summary: Paie une réservation et émet le billet, de façon idempotente
+      description: |
+        Rejouer la même demande avec la même `Idempotency-Key` ne paie qu'une fois ; une
+        réservation déjà payée renvoie le billet déjà émis. Garder la clé sur un 503, en prendre
+        une nouvelle après un 402 (ADR 005).
+      security:
+        - jetonKeycloak: []
+      parameters:
+        - name: reservationId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            pattern: "^[A-Za-z0-9_-]{8,64}$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [moyenDePaiement]
+              properties:
+                moyenDePaiement:
+                  type: object
+                  required: [jeton]
+                  properties:
+                    jeton:
+                      type: string
+                      minLength: 1
+                      maxLength: 100
+                      description: Jeton de carte du prestataire (simulé)
+      responses:
+        "201":
+          description: Billet émis (ou billet déjà émis, rejoué)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Billet"
+        "400":
+          $ref: "#/components/responses/Erreur"
+        "401":
+          $ref: "#/components/responses/Erreur"
+        "402":
+          description: Paiement refusé
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Erreur"
+        "403":
+          $ref: "#/components/responses/Erreur"
+        "404":
+          description: Réservation introuvable (ou d'un autre acheteur)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Erreur"
+        "409":
+          description: Délai de paiement dépassé, ou place perdue après paiement (à rembourser)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Erreur"
+        "503":
+          description: Prestataire de paiement indisponible ; la place reste bloquée
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Erreur"
+
+  /organisateur/salles:
+    get:
+      tags: [Organisateurs]
+      operationId: listerSalles
+      summary: Les salles disponibles
+      security:
+        - jetonKeycloak: []
+      responses:
+        "200":
+          description: Les salles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Salle"
+        "401":
+          $ref: "#/components/responses/Erreur"
+        "403":
+          $ref: "#/components/responses/Erreur"
+
+  /organisateur/evenements:
+    get:
+      tags: [Organisateurs]
+      operationId: listerEvenementsOrganisateur
+      summary: Les événements de son organisation, avec leurs ventes
+      description: L'organisation vient du jeton, jamais d'un paramètre (ADR 016).
+      security:
+        - jetonKeycloak: []
+      responses:
+        "200":
+          description: Ses événements
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  allOf:
+                    - $ref: "#/components/schemas/EvenementOrganisateur"
+                    - type: object
+                      required: [ventes]
+                      properties:
+                        ventes:
+                          $ref: "#/components/schemas/Ventes"
+        "401":
+          $ref: "#/components/responses/Erreur"
+        "403":
+          $ref: "#/components/responses/Erreur"
+    post:
+      tags: [Organisateurs]
+      operationId: creerEvenement
+      summary: Crée un brouillon (rôle admin ou gestionnaire)
+      security:
+        - jetonKeycloak: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [titre, salleId, debutLe, tarifs]
+              properties:
+                titre: { type: string, minLength: 1, maxLength: 200 }
+                artiste: { type: [string, "null"], maxLength: 200 }
+                genre: { type: [string, "null"], maxLength: 50 }
+                salleId: { type: string, format: uuid }
+                debutLe: { type: string, format: date-time }
+                tarifs:
+                  type: array
+                  minItems: 1
+                  maxItems: 10
+                  items:
+                    type: object
+                    required: [libelle, placement, capacite, prixCentimes]
+                    properties:
+                      libelle: { type: string, minLength: 1, maxLength: 50 }
+                      placement: { $ref: "#/components/schemas/Placement" }
+                      capacite: { type: integer }
+                      prixCentimes: { type: integer }
+      responses:
+        "201":
+          $ref: "#/components/responses/Evenement"
+        "401":
+          $ref: "#/components/responses/Erreur"
+        "403":
+          $ref: "#/components/responses/Erreur"
+        "422":
+          $ref: "#/components/responses/Erreur"
+
+  /organisateur/evenements/{id}:
+    get:
+      tags: [Organisateurs]
+      operationId: consulterEvenement
+      summary: Un de ses événements
+      security:
+        - jetonKeycloak: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          $ref: "#/components/responses/Evenement"
+        "401":
+          $ref: "#/components/responses/Erreur"
+        "403":
+          $ref: "#/components/responses/Erreur"
+        "404":
+          description: Inconnu, ou d'une autre organisation (invisible par la RLS)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Erreur"
+    patch:
+      tags: [Organisateurs]
+      operationId: modifierEvenement
+      summary: Modifie les informations (rôle admin ou gestionnaire)
+      security:
+        - jetonKeycloak: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                titre: { type: string, minLength: 1, maxLength: 200 }
+                artiste: { type: [string, "null"], maxLength: 200 }
+                genre: { type: [string, "null"], maxLength: 50 }
+                debutLe: { type: string, format: date-time }
+      responses:
+        "200":
+          $ref: "#/components/responses/Evenement"
+        "401":
+          $ref: "#/components/responses/Erreur"
+        "403":
+          $ref: "#/components/responses/Erreur"
+        "404":
+          $ref: "#/components/responses/Erreur"
+        "422":
+          $ref: "#/components/responses/Erreur"
+
+  /organisateur/evenements/{id}/tarifs/{tarifId}/prix:
+    put:
+      tags: [Organisateurs]
+      operationId: changerPrix
+      summary: Change le prix d'un tarif (rôle admin ou gestionnaire)
+      description: Publié comme `TarifModifie` si l'événement est au catalogue ; vaut pour les blocages suivants.
+      security:
+        - jetonKeycloak: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - name: tarifId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [prixCentimes]
+              properties:
+                prixCentimes: { type: integer }
+      responses:
+        "200":
+          $ref: "#/components/responses/Evenement"
+        "401":
+          $ref: "#/components/responses/Erreur"
+        "403":
+          $ref: "#/components/responses/Erreur"
+        "404":
+          $ref: "#/components/responses/Erreur"
+        "422":
+          $ref: "#/components/responses/Erreur"
+
+  /organisateur/evenements/{id}/publication:
+    post:
+      tags: [Organisateurs]
+      operationId: publierEvenement
+      summary: Publie l'événement au catalogue (EvenementPublie) ; ses places sont mises en vente
+      security:
+        - jetonKeycloak: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          $ref: "#/components/responses/Evenement"
+        "401":
+          $ref: "#/components/responses/Erreur"
+        "403":
+          $ref: "#/components/responses/Erreur"
+        "404":
+          $ref: "#/components/responses/Erreur"
+        "422":
+          $ref: "#/components/responses/Erreur"
+
+  /organisateur/journal:
+    get:
+      tags: [Organisateurs]
+      operationId: lireJournal
+      summary: Les 100 dernières lignes du journal d'audit de son organisation (S-4)
+      security:
+        - jetonKeycloak: []
+      responses:
+        "200":
+          description: Le journal, du plus récent au plus ancien
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LigneAudit"
+        "401":
+          $ref: "#/components/responses/Erreur"
+        "403":
+          $ref: "#/components/responses/Erreur"
+
+components:
+  securitySchemes:
+    jetonKeycloak:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Jeton d'accès Keycloak (OIDC), vérifié localement (JWKS en cache, ADR 010). Rôles :
+        `acheteur` pour la Réservation ; `organisateur-admin`, `organisateur-gestionnaire`,
+        `organisateur-lecteur` pour le back-office, avec l'identifiant d'organisation.
+
+  parameters:
+    EvenementId:
+      name: evenementId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+
+  responses:
+    Erreur:
+      description: Erreur (format NestJS)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Erreur"
+    Evenement:
+      description: L'événement après l'opération
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/EvenementOrganisateur"
+
+  schemas:
+    Erreur:
+      type: object
+      required: [statusCode, message]
+      properties:
+        statusCode: { type: integer }
+        message: { type: string }
+        error: { type: string }
+
+    Placement:
+      type: string
+      enum: [numerote, libre]
+      description: "numerote : l'acheteur choisit son siège ; libre : fosse, place attribuée (ADR 003)"
+
+    ResultatRecherche:
+      type: object
+      required: [total, page, parPage, evenements]
+      properties:
+        total: { type: integer }
+        page: { type: integer }
+        parPage: { type: integer }
+        evenements:
+          type: array
+          items:
+            type: object
+            required: [id, titre, artiste, genre, salle, ville, debutLe, prixMinCentimes]
+            properties:
+              id: { type: string, format: uuid }
+              titre: { type: string }
+              artiste: { type: [string, "null"] }
+              genre: { type: [string, "null"] }
+              salle: { type: string }
+              ville: { type: string }
+              debutLe: { type: string, format: date-time }
+              prixMinCentimes: { type: integer }
+
+    FicheEvenement:
+      type: object
+      required: [evenementId, titre, artiste, genre, salle, debutLe, categories]
+      properties:
+        evenementId: { type: string, format: uuid }
+        titre: { type: string }
+        artiste: { type: [string, "null"] }
+        genre: { type: [string, "null"] }
+        salle:
+          type: object
+          required: [nom, ville]
+          properties:
+            nom: { type: string }
+            ville: { type: string }
+        debutLe: { type: string, format: date-time }
+        categories:
+          type: array
+          items:
+            type: object
+            required: [categorieId, libelle, placement, capacite, prixCentimes]
+            properties:
+              categorieId: { type: string, format: uuid }
+              libelle: { type: string }
+              placement: { $ref: "#/components/schemas/Placement" }
+              capacite: { type: integer }
+              prixCentimes: { type: integer }
+
+    PlanDeSalle:
+      type: object
+      required: [evenementId, categories]
+      properties:
+        evenementId: { type: string, format: uuid }
+        categories:
+          type: array
+          items:
+            type: object
+            required: [categorieId, libelle, placement, prixCentimes, disponibles, places]
+            properties:
+              categorieId: { type: string, format: uuid }
+              libelle: { type: string }
+              placement: { $ref: "#/components/schemas/Placement" }
+              prixCentimes: { type: integer }
+              disponibles: { type: integer }
+              places:
+                type: array
+                description: Les sièges d'une catégorie numérotée ; vide en placement libre
+                items:
+                  type: object
+                  required: [siegeId, numero, disponible]
+                  properties:
+                    siegeId: { type: string, format: uuid }
+                    numero: { type: string, examples: ["B-12"] }
+                    disponible: { type: boolean }
+
+    Blocage:
+      type: object
+      required: [reservationId, siegeId, categorieId, bloqueJusqua]
+      properties:
+        reservationId: { type: string, format: uuid }
+        siegeId: { type: string, format: uuid }
+        categorieId: { type: string, format: uuid }
+        bloqueJusqua: { type: string, format: date-time }
+
+    Billet:
+      type: object
+      required: [billetId, reservationId, evenementId, siegeId, acheteurId, prixCentimes, emisLe]
+      properties:
+        billetId: { type: string, format: uuid }
+        reservationId: { type: string, format: uuid }
+        evenementId: { type: string, format: uuid }
+        siegeId: { type: string, format: uuid }
+        acheteurId: { type: string }
+        prixCentimes: { type: integer }
+        emisLe: { type: string, format: date-time }
+
+    Salle:
+      type: object
+      required: [id, nom, ville]
+      properties:
+        id: { type: string, format: uuid }
+        nom: { type: string }
+        ville: { type: string }
+
+    EvenementOrganisateur:
+      type: object
+      required: [id, organisationId, titre, artiste, genre, salle, debutLe, statut, version, tarifs]
+      properties:
+        id: { type: string, format: uuid }
+        organisationId: { type: string, format: uuid }
+        titre: { type: string }
+        artiste: { type: [string, "null"] }
+        genre: { type: [string, "null"] }
+        salle: { $ref: "#/components/schemas/Salle" }
+        debutLe: { type: string, format: date-time }
+        statut: { type: string, enum: [brouillon, publie] }
+        version: { type: integer }
+        tarifs:
+          type: array
+          items:
+            type: object
+            required: [id, libelle, placement, capacite, prixCentimes]
+            properties:
+              id: { type: string, format: uuid }
+              libelle: { type: string }
+              placement: { $ref: "#/components/schemas/Placement" }
+              capacite: { type: integer }
+              prixCentimes: { type: integer }
+
+    Ventes:
+      type: object
+      required: [places, vendues, bloquees, recetteCentimes]
+      properties:
+        places: { type: integer }
+        vendues: { type: integer }
+        bloquees: { type: integer }
+        recetteCentimes: { type: integer }
+
+    LigneAudit:
+      type: object
+      required: [le, utilisateurId, action, objet, objetId, avant, apres]
+      properties:
+        le: { type: string, format: date-time }
+        utilisateurId: { type: string }
+        action: { type: string }
+        objet: { type: string }
+        objetId: { type: string }
+        avant: { description: État avant la modification (null à la création) }
+        apres: { description: État après la modification }
