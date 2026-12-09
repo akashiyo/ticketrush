@@ -33,6 +33,8 @@ workspace "TicketRush" "Billetterie à forte affluence pour concerts et événem
                     passerellePaiement = component "Passerelle de paiement" "Délai de 2 s, 3 tentatives avec attente aléatoire, même clé d'idempotence, disjoncteur (> 50 % d'échecs → 30 s)." "fetch, OAuth 2"
                     tachesReservation = component "Tâches de fond de la Réservation" "Libère les places expirées (BlocageExpire) toutes les 5 s ; relaie l'Outbox du module toutes les 200 ms." "Boucles NestJS, SKIP LOCKED"
                     statistiquesVentes = component "Statistiques des ventes" "Ventes par événement pour le back-office : la seule donnée que la Réservation expose par son api/." "Drizzle, SQL"
+                    registreJetons = component "Registre des jetons consommés" "Anti-rejeu : un jeton d'accès ne sert qu'à un blocage réussi ; rendu si la place est prise." "ioredis, SET NX EX"
+                    miseEnVente = component "Mise en vente" "Crée les places d'un événement publié (rangs de 100) et suit les prix ; idempotent." "KafkaJS, Drizzle"
                     controleStock = component "Contrôle du stock" "Places par statut et violations de l'invariant zéro survente, lues toutes les 10 s et exportées en métriques (ADR 018)." "SQL, OpenTelemetry"
                 }
                 group "Module Catalogue (support, lecture)" {
@@ -107,7 +109,11 @@ workspace "TicketRush" "Billetterie à forte affluence pour concerts et événem
         apiReservation -> casPaiement "Demande un paiement"
         casBlocage -> verificateurAdmission "Vérifie le jeton d'accès (port VerificateurAdmission)"
         verificateurAdmission -> fileAttente "Clés publiques des jetons d'admission (JWKS, en cache)" "HTTP"
+        casBlocage -> registreJetons "Consomme le jeton, le rend si la place est prise (port RegistreJetonsConsommes)"
+        registreJetons -> cache "SET jti:<jti> NX EX, DEL" "RESP (Redis)"
         casBlocage -> depotSieges "Bloque la place (port DepotSieges)"
+        miseEnVente -> broker "Consomme catalogue.evenements (groupe coeur-reservation-mise-en-vente)" "Protocole Kafka"
+        miseEnVente -> baseDeDonnees "Catégories et places, une transaction (ON CONFLICT DO NOTHING)" "SQL"
         casPaiement -> depotReservations "Lit la réservation, émet le billet (port DepotReservations)"
         casPaiement -> passerellePaiement "Paie (port PasserelleDePaiement)"
         passerellePaiement -> identite "Jeton de service (client_credentials)" "HTTP, OAuth 2"
@@ -127,7 +133,7 @@ workspace "TicketRush" "Billetterie à forte affluence pour concerts et événem
         fichesEnCache -> baseDeDonnees "Fiches en cas d'absence (schéma catalogue)" "SQL"
         projection -> broker "Consomme catalogue.evenements" "Protocole Kafka"
         projection -> indexRecherche "Met à jour l'index"
-        projection -> fichesEnCache "Met à jour la fiche et invalide le cache"
+        projection -> fichesEnCache "Met à jour la fiche, invalide et précharge le cache"
 
         apiOrganisateurs -> gestionEvenements "Crée, modifie, publie"
         gestionEvenements -> depotOrganisateurs "Lit et écrit sous l'organisation du jeton"

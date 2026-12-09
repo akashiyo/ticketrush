@@ -54,8 +54,10 @@ Points d'attention :
   peut être arrêtée sans empêcher un acheteur déjà admis de payer.
 - **Keycloak n'est pas appelé à l'ouverture** : les clés publiques sont en cache (ADR 010, D-4).
 - **Une seule écriture décide** (étape 10). Tout ce qui précède lit ou vérifie, rien ne verrouille.
-- L'anti-rejeu du jeton (`jti` consommé dans Redis au premier blocage, ADR 011) n'est pas encore
-  appliqué par le Cœur (dette D-019).
+- **Le jeton ne sert qu'à un blocage réussi** (ADR 011, S-2) : juste avant l'étape 10, le Cœur
+  exécute `SET jti:<jti> 1 NX EX <durée restante>` dans Redis. Déjà présent → 403 (rejeu). Si la
+  place est prise (409), la clé est supprimée : l'acheteur peut tenter une autre place avec le même
+  jeton. Redis indisponible → 503, jamais un blocage sans vérification complète.
 
 ## 6.2 Deux acheteurs pour la même place
 
@@ -152,6 +154,7 @@ sequenceDiagram
     participant Pr as Cœur (projection du Catalogue)
     participant M as Meilisearch
     participant R as Redis
+    participant Re as Cœur (Réservation, mise en vente)
 
     O->>C: POST /api/organisateur/evenements/{id}/publication (jeton : rôle + organisation)
     C->>P: BEGIN ; set_config('app.organisation_id', <du jeton>, true) ; SET LOCAL ROLE organisateurs_app
@@ -161,14 +164,20 @@ sequenceDiagram
     B->>Pr: EvenementPublie (version n)
     Pr->>M: indexe le document si version > version indexée
     Pr->>P: met à jour catalogue.fiche
-    Pr->>R: invalide la fiche en cache
+    Pr->>R: invalide puis précharge la fiche en cache
+    B->>Re: EvenementPublie (autre groupe de consommateurs)
+    Re->>P: catégories + places (ON CONFLICT DO NOTHING), une transaction
 ```
 
 L'organisation vient **du jeton, jamais d'un paramètre** ; la RLS filtre même une requête sans
 `WHERE` (S-3, ADR 016). L'audit est écrit dans la même transaction que la modification (S-4). La
 recherche publique ne lit que Meilisearch, la fiche que Redis puis PostgreSQL (P-3, ADR 014, 015,
-023). Limite actuelle : les places du nouvel événement ne sont pas encore créées dans la
-Réservation (dette D-022).
+023) ; la projection **précharge** la fiche en cache dès la publication.
+
+Le même message est lu, dans un **autre groupe de consommateurs**, par la Réservation : elle crée
+les catégories et leurs places en une transaction (`ON CONFLICT DO NOTHING` : un message relivré
+ne crée rien de plus), puis suit les prix. L'événement devient achetable sans qu'aucun module
+n'appelle l'autre. Une capacité modifiée après publication n'est pas reportée (dette D-032).
 
 ## 6.6 L'Analytique ou le broker s'arrête
 

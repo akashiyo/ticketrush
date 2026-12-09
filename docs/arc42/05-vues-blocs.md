@@ -47,15 +47,15 @@ l'exige) et l'ADR 002 (contextes délimités). Chaque relation porte sa technolo
 
 | Interface                                    | Contrat (dans `packages/contrats`)                    | Producteur → consommateur            |
 | -------------------------------------------- | ----------------------------------------------------- | ------------------------------------ |
+| API du Cœur (catalogue, réservation, back-office) | `openapi/coeur.yaml`                             | Navigateur → Cœur                    |
 | API de la File d'attente                     | `openapi/file-attente.yaml`                           | Navigateur → File                    |
 | API du faux prestataire de paiement          | `openapi/faux-paiement.yaml`                          | Cœur → prestataire                   |
 | Jeton d'admission (JWT ES256, JWKS publié)   | ADR 011 ; clé publique sur `/.well-known/jwks.json`   | File → navigateur → Cœur             |
 | Événements de vente et du catalogue          | `asyncapi/evenements-coeur.yaml` + types TypeScript   | Cœur → Redpanda → projection, Analytique |
 
-Leur compatibilité est vérifiée à chaque poussée par la fonction de fitness n° 2 (ADR 021).
-L'API REST du Cœur n'a pas encore son contrat OpenAPI dans `packages/contrats` : elle échappe donc
-à cette vérification (à écrire par P1). L'Analytique n'est pas encore livrée (pointillé dans les
-vues).
+Leur compatibilité est vérifiée à chaque poussée par la fonction de fitness n° 2 (ADR 021). Chaque
+contrat OpenAPI est en plus comparé aux routes du code par un test du service qui le fournit.
+L'Analytique n'est pas encore livrée (pointillé dans les vues).
 
 Le chemin critique d'un achat ne traverse que **Traefik → Cœur → PostgreSQL**, plus le prestataire
 au moment du paiement. La File n'est jamais appelée par le Cœur : l'admission voyage dans le jeton
@@ -84,6 +84,8 @@ Ses composants sont groupés par module ; chaque module est en architecture hexa
 | Tâches de fond                | Libération des places expirées (5 s), relais de l'Outbox (200 ms)                                       | `infrastructure/taches-periodiques.ts`   |
 | Statistiques des ventes       | Ventes par événement, exposées aux Organisateurs par `api/`                                             | `infrastructure/statistiques-ventes-postgres.ts` |
 | Contrôle du stock             | Places par statut et violations de l'invariant, exportées en métriques toutes les 10 s                  | `infrastructure/controle-stock-postgres.ts`, `metriques-reservation.ts` |
+| Registre des jetons consommés | Anti-rejeu : `SET jti NX EX` au blocage, jeton rendu si la place est prise                              | `infrastructure/registre-jetons-redis.ts` |
+| Mise en vente                 | Crée les places d'un événement publié (rangs de 100), suit les prix ; idempotent                        | `application/mettre-en-vente.ts`, `infrastructure/mise-en-vente-kafka.ts` |
 
 ### Module Catalogue (support, côté lecture du CQRS)
 
@@ -120,5 +122,6 @@ Ses composants sont groupés par module ; chaque module est en architecture hexa
 
 Seule dépendance entre modules aujourd'hui : les Organisateurs lisent les ventes par
 `reservation/api` (statistiques). Les autres effets passent par les événements : les Organisateurs
-publient, le Catalogue projette (ADR 023). La Réservation ne consomme pas encore `EvenementPublie`
-pour créer les places d'un nouvel événement (dette D-022).
+publient ; le Catalogue projette (ADR 023) ; la Réservation crée les places d'un événement publié
+et suit ses prix (composant « Mise en vente », groupe de consommateurs
+`coeur-reservation-mise-en-vente`).

@@ -106,6 +106,7 @@
 | `ticketrush_reservation_paiements_total{resultat}` | Cœur | D-1 : billets, refus, prestataire indisponible               |
 | `ticketrush_reservation_places{statut}`     | Cœur    | Remplissage de la vente : libres, bloquées, vendues           |
 | `ticketrush_reservation_violations_stock{regle}` | Cœur | C-1 : invariant zéro survente, toujours 0 (alerte critique sinon) |
+| `ticketrush_catalogue_projection_decalage_seconds` | Cœur | Fraîcheur du modèle de lecture (CQRS) : délai événement → projection |
 
 - **Tableaux de bord et règles en code**, versionnés dans `infra/observabilite/` (ADR 017, 018).
 - Limite connue : la trace s'arrête à l'Outbox (dette D-031).

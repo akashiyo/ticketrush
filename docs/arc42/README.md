@@ -19,5 +19,9 @@
 | 11  | Risques et dette technique                    | [11-risques-dette.md](11-risques-dette.md) · [registre](../dette-technique.md) | Risques listés ; ATAM au jalon 3 |
 | 12  | Glossaire                                     | [12-glossaire.md](12-glossaire.md)                         | Brouillon, à fixer à l'Event Storming |
 
+Jalon 3 : [préparation de la revue ATAM](../qualite/atam-preparation.md) ·
+[modèle du rapport de charge](../rapports/modele-rapport-charge.md) ·
+[gabarit d'ADR](../adr/gabarit.md) (exercice « ADR en 20 minutes »).
+
 Domaine (DDD) : [préparation de l'Event Storming](../domaine/event-storming-preparation.md) ·
 [carte de contexte provisoire](../domaine/carte-de-contexte.md).

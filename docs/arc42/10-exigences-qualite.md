@@ -381,7 +381,10 @@ Vérifié par : test automatisé avec défi absent, invalide ou réutilisé. Dé
 | Réponse       | Réservation refusée                                                                                  |
 | Mesure        | **100 %** des jetons refusés ; signature vérifiée en **< 5 ms** sans appel réseau ; rejeu détecté par **un seul** appel Redis |
 
-Vérifié par : tests unitaires et d'intégration sur chaque cas. Décisions : ADR 011.
+Vérifié par : tests unitaires et d'intégration sur chaque cas — signature, émetteur, audience,
+acheteur, vente, expiration (vérificateur du Cœur) ; rejeu refusé et jeton rendu sur 409 (cas
+d'usage) ; 50 consommations simultanées d'un même jeton sur un vrai Redis → une seule réussit.
+Décisions : ADR 011.
 
 ### S-3 — Sécurité : isolation des organisateurs
 
