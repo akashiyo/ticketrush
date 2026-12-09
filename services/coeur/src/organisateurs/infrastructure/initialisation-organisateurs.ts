@@ -36,7 +36,7 @@ export class InitialisationOrganisateurs
   implements OnModuleInit, OnApplicationBootstrap, OnApplicationShutdown
 {
   private readonly journal = new Logger("Organisateurs");
-  private arreterRelais: () => void = () => undefined;
+  private arrets: (() => void)[] = [];
 
   constructor(
     @Inject(BASE) private readonly db: NodePgDatabase,
@@ -53,15 +53,23 @@ export class InitialisationOrganisateurs
 
   onApplicationBootstrap(): void {
     const relais = new RelaisOutbox(this.db, outbox, this.producteur);
-    this.arreterRelais = repeterEnFond(
-      "relais de l'Outbox (organisateurs)",
-      this.config.relaisIntervalleMs,
-      () => relais.publierUnLot(),
-      this.journal,
-    );
+    this.arrets = [
+      repeterEnFond(
+        "relais de l'Outbox (organisateurs)",
+        this.config.relaisIntervalleMs,
+        () => relais.publierUnLot(),
+        this.journal,
+      ),
+      repeterEnFond(
+        "purge de l'Outbox (organisateurs)",
+        this.config.purgeOutboxIntervalleMs,
+        () => relais.purgerUnLot(),
+        this.journal,
+      ),
+    ];
   }
 
   onApplicationShutdown(): void {
-    this.arreterRelais();
+    this.arrets.forEach((arreter) => arreter());
   }
 }

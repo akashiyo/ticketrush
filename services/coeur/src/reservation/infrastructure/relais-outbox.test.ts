@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { isNull } from "drizzle-orm";
+import { isNull, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -69,5 +69,25 @@ describe.skipIf(!(await dockerDisponible()))("RelaisOutbox (PostgreSQL réel)", 
 
     brokerEnPanne = false;
     expect(await relais.publierUnLot()).toBe(3);
+  });
+
+  it("purge seulement les lignes publiées depuis plus de 7 jours, jamais une non publiée (D-020)", async () => {
+    // Les 3 lignes du beforeEach restent non publiées ; on vieillit toutes les lignes publiées.
+    await db.execute(
+      sql`UPDATE reservation.outbox SET publie_le = now() - interval '8 days' WHERE publie_le IS NOT NULL`,
+    );
+    const anciennes = (
+      await db
+        .select()
+        .from(outbox)
+        .where(sql`${outbox.publieLe} IS NOT NULL`)
+    ).length;
+
+    expect(await relais.purgerUnLot()).toBe(Math.min(anciennes, 500));
+    expect(await db.select().from(outbox).where(isNull(outbox.publieLe))).toHaveLength(3);
+
+    // Publiées aujourd'hui : gardées.
+    expect(await relais.publierUnLot()).toBe(3);
+    expect(await relais.purgerUnLot()).toBe(0);
   });
 });

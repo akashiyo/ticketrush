@@ -33,6 +33,34 @@ export class RelaisOutbox {
     private readonly taille = 500,
   ) {}
 
+  /**
+   * Supprime un lot de lignes déjà publiées depuis plus de `retentionJours` (dette D-020).
+   * 7 jours par défaut, la rétention de Redpanda (ADR 006) : au-delà, le broker ne peut plus
+   * rejouer ces événements, l'Outbox n'a plus à les garder. Jamais une ligne non publiée.
+   * Renvoie le nombre de lignes supprimées ; SKIP LOCKED : ne gêne ni le relais ni une autre
+   * instance.
+   */
+  async purgerUnLot(retentionJours = 7): Promise<number> {
+    const outbox = this.outbox;
+    const supprimees = await this.db
+      .delete(outbox)
+      .where(
+        inArray(
+          outbox.id,
+          this.db
+            .select({ id: outbox.id })
+            .from(outbox)
+            .where(
+              sql`${outbox.publieLe} IS NOT NULL AND ${outbox.publieLe} < now() - make_interval(days => ${retentionJours})`,
+            )
+            .limit(this.taille)
+            .for("update", { skipLocked: true }),
+        ),
+      )
+      .returning({ id: outbox.id });
+    return supprimees.length;
+  }
+
   /** Publie un lot ; renvoie le nombre d'événements publiés. */
   async publierUnLot(): Promise<number> {
     const outbox = this.outbox;

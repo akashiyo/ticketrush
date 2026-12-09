@@ -29,6 +29,8 @@ export interface Config {
   relaisIntervalleMs: number;
   /** Intervalle de libération des blocages expirés ; 0 le désactive. */
   expirationIntervalleMs: number;
+  /** Intervalle de purge des lignes publiées de l'Outbox (D-020) ; 0 la désactive. */
+  purgeOutboxIntervalleMs: number;
   /** Charge les données de démonstration (catalogue, vente de 5 000 places) au démarrage. */
   donneesDemo: boolean;
 }
@@ -57,6 +59,7 @@ export function lireConfig(env: NodeJS.ProcessEnv = process.env): Config {
     consommateursActifs: env.CONSOMMATEURS_ACTIFS !== "false",
     relaisIntervalleMs: Number(env.RELAIS_INTERVALLE_MS ?? 200),
     expirationIntervalleMs: Number(env.EXPIRATION_INTERVALLE_MS ?? 5_000),
+    purgeOutboxIntervalleMs: Number(env.PURGE_OUTBOX_INTERVALLE_MS ?? 3_600_000),
     donneesDemo: env.DONNEES_DEMO === "true",
   };
 }

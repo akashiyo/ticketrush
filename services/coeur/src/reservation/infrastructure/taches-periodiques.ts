@@ -43,6 +43,12 @@ export class TachesPeriodiques implements OnApplicationBootstrap, OnApplicationS
         this.journal,
       ),
       repeterEnFond(
+        "purge de l'Outbox (reservation)",
+        this.config.purgeOutboxIntervalleMs,
+        () => relais.purgerUnLot(),
+        this.journal,
+      ),
+      repeterEnFond(
         "expiration des blocages",
         this.config.expirationIntervalleMs,
         () => this.depot.libererExpires(TAILLE_LOT),
