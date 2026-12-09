@@ -1,7 +1,7 @@
 # TicketRush — Liste des ADR prévus
 
-> Document de travail (binôme). Chaque ligne deviendra un fichier `docs/adr/NNNN-titre.md` au format MADR,
-> avec le plan du cours : Contexte · Décision · Alternatives écartées · Conséquences (+ / −).
+> Document de travail (binôme). Chaque ligne deviendra un fichier `docs/adr/NNNN-titre.md` au format du cours :
+> Contexte · Décision · Alternatives écartées · Conséquences (+ / −).
 > Les identifiants de scénarios (C-1, P-1…) renvoient à la liste provisoire en bas de page, à finaliser dans l'arbre d'utilité.
 >
 > **Responsables** : P1 = domaine, cœur transactionnel, preuve de cohérence · P2 = entrée, infra, exploitation, gouvernance.
@@ -38,7 +38,7 @@ Total : 22 ADR prévus, dont 6 ★ et 11 ● = **17 prioritaires** (au-dessus du
 
 ## ADR rédigés
 
-Les 22 ADR sont rédigés. Statut « Accepté » pour les décisions déjà validées par le binôme (014, 016), « Proposé » pour les autres, à relire ensemble.
+Les 23 ADR sont rédigés. Statut « Accepté » pour les décisions déjà validées par le binôme (014, 016), « Proposé » pour les autres, à relire ensemble. L'ADR 023 a été ajouté après la liste prévue ci-dessus, pendant le module Organisateurs.
 
 - [ADR 001 — Style architectural](0001-style-architectural.md)
 - [ADR 002 — Découpage en contextes et unités déployables](0002-decoupage-contextes.md)
@@ -62,6 +62,7 @@ Les 22 ADR sont rédigés. Statut « Accepté » pour les décisions déjà vali
 - [ADR 020 — Langage et frameworks](0020-langage-frameworks.md)
 - [ADR 021 — Gouvernance et fonctions de fitness](0021-fonctions-fitness-ci.md)
 - [ADR 022 — Déploiement](0022-deploiement.md)
+- [ADR 023 — Écriture des événements dans le module Organisateurs](0023-ecriture-evenements-organisateurs.md)
 
 ## Scénarios de qualité provisoires (à finaliser dans l'arbre d'utilité)
 

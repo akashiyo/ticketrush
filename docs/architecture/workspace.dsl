@@ -2,11 +2,8 @@
  * TicketRush — modèle C4 (Structurizr DSL)
  *
  * Le modèle est décrit une fois ; toutes les vues en sont générées.
- * Jalon 1 : vue de contexte (niveau 1).
- * Jalon 2 : conteneurs (ADR 001, 002) ; puis composants du Cœur.
- * Déploiement (arc42 §7, P2) : environnements « Local » (Docker Compose) et « Production »
- * (cible Kubernetes), ADR 022. Les conteneurs du modèle ont été ajoutés pour ces vues ;
- * la vue des conteneurs et la section 5 restent à écrire par P1.
+ * Vues : contexte (niveau 1, arc42 §3), conteneurs (niveau 2, §5.2), composants du Cœur
+ * (niveau 3, §5.3), déploiement local et cible de production (§7, P2, ADR 022).
  *
  * Affichage : voir docs/arc42/03-contexte.md (Structurizr Lite).
  */
@@ -23,7 +20,34 @@ workspace "TicketRush" "Billetterie à forte affluence pour concerts et événem
             web = container "Application web" "Application à page unique : catalogue, salle d'attente, réservation, back-office et dashboard des organisateurs. Fichiers servis par Nginx." "React, Vite, Nginx" "Navigateur"
             identite = container "Fournisseur d'identité" "Connexion OpenID Connect (code + PKCE), rôles, identifiant d'organisation dans les jetons." "Keycloak 26"
             fileAttente = container "File d'attente" "Entrée dans la vente, position, admission au débit réglé, jetons d'accès signés, anti-robots." "NestJS, Node.js 24"
-            coeur = container "Cœur" "Monolithe modulaire : Catalogue, Réservation, Organisateurs. Réservation atomique, Outbox, projection du catalogue." "NestJS, Node.js 24"
+            coeur = container "Cœur" "Monolithe modulaire : Catalogue, Réservation, Organisateurs. Réservation atomique, Outbox, projection du catalogue." "NestJS, Node.js 24" {
+                // C4 niveau 3 (arc42 §5.3). Hexagonal par module (ADR 020) ; un module ne voit
+                // d'un autre que son dossier api/ (ADR 002), vérifié par dependency-cruiser (ADR 021).
+                group "Module Réservation (sous-domaine cœur)" {
+                    apiReservation = component "API Réservation" "Plan de salle, blocage d'une place avec le jeton d'accès, paiement avec clé d'idempotence. Erreurs du domaine traduites en 403, 409, 402, 503." "Contrôleur NestJS"
+                    casBlocage = component "Bloquer une place" "Cas d'usage : vérifie le jeton d'admission, puis bloque la place 10 minutes." "Couche application"
+                    casPaiement = component "Payer une réservation" "Cas d'usage : paie dans le délai du blocage (marge de 15 s), puis émet le billet ; place perdue → à rembourser." "Couche application"
+                    verificateurAdmission = component "Vérificateur d'admission" "Vérifie localement le jeton de la File : signature ES256, émetteur, audience, acheteur, vente, expiration." "jose, JWKS en cache"
+                    depotSieges = component "Dépôt des places" "Blocage atomique par UPDATE conditionnel (place numérotée) ou SKIP LOCKED (placement libre) ; PlaceBloquee dans l'Outbox, même transaction." "Drizzle, SQL"
+                    depotReservations = component "Dépôt des réservations" "Billet et place vendue dans une seule transaction ; contrainte UNIQUE (événement, place) ; BilletEmis dans l'Outbox." "Drizzle, SQL"
+                    passerellePaiement = component "Passerelle de paiement" "Délai de 2 s, 3 tentatives avec attente aléatoire, même clé d'idempotence, disjoncteur (> 50 % d'échecs → 30 s)." "fetch, OAuth 2"
+                    tachesReservation = component "Tâches de fond de la Réservation" "Libère les places expirées (BlocageExpire) toutes les 5 s ; relaie l'Outbox du module toutes les 200 ms." "Boucles NestJS, SKIP LOCKED"
+                    statistiquesVentes = component "Statistiques des ventes" "Ventes par événement pour le back-office : la seule donnée que la Réservation expose par son api/." "Drizzle, SQL"
+                    controleStock = component "Contrôle du stock" "Places par statut et violations de l'invariant zéro survente, lues toutes les 10 s et exportées en métriques (ADR 018)." "SQL, OpenTelemetry"
+                }
+                group "Module Catalogue (support, lecture)" {
+                    apiCatalogue = component "API Catalogue" "Recherche publique par mots, ville, genre, dates ; fiche d'un événement. Sans compte." "Contrôleur NestJS"
+                    indexRecherche = component "Index de recherche" "Interroge et alimente l'index evenements ; 503 si Meilisearch est indisponible." "Client Meilisearch"
+                    fichesEnCache = component "Fiches en cache" "Cache-aside 10 min ± 10 %, verrou anti-avalanche, fiche inconnue 30 s, repli sur PostgreSQL si Redis tombe." "ioredis, Drizzle"
+                    projection = component "Projection du catalogue" "Consomme catalogue.evenements ; met à jour l'index et les fiches, ignore une version plus ancienne, invalide le cache." "KafkaJS"
+                }
+                group "Module Organisateurs (support, écriture)" {
+                    apiOrganisateurs = component "API back-office" "Salles, événements, tarifs, publication, ventes, journal d'audit (/organisateur)." "Contrôleur NestJS"
+                    gestionEvenements = component "Gestion des événements" "Cas d'usage : règles métier et rôles (admin et gestionnaire modifient, lecteur consulte)." "Couche application"
+                    depotOrganisateurs = component "Dépôt sous RLS" "Fixe l'organisation tirée du jeton (set_config local) et endosse un rôle sans privilège ; audit et Outbox dans la même transaction ; relais de l'Outbox." "Drizzle, Row-Level Security"
+                }
+                authentification = component "Authentification" "Vérifie localement les jetons Keycloak ; extrait l'utilisateur, ses rôles et son organisation." "jose, garde NestJS"
+            }
             analytique = container "Analytique" "Traitement en flux des événements de vente, dashboard en direct des organisateurs." "NestJS, KafkaJS" "Prevu"
             baseDeDonnees = container "Base de données" "Source de vérité : un schéma par module du Cœur, Row-Level Security ; base de Keycloak." "PostgreSQL 18" "BaseDeDonnees"
             cache = container "Redis" "File d'attente (sorted set), anti-rejeu des jetons, cache du catalogue, agrégats de l'analytique." "Redis 8, persistance AOF" "BaseDeDonnees"
@@ -69,6 +93,47 @@ workspace "TicketRush" "Billetterie à forte affluence pour concerts et événem
         coeur -> collecteur "Traces, métriques, journaux" "OTLP/HTTP"
         analytique -> collecteur "Traces, métriques, journaux" "OTLP/HTTP"
         collecteur -> observabilite "Répartit vers Prometheus, Tempo et Loki" "OTLP, écriture distante"
+
+        // Composants du Cœur (C4 niveau 3). Les relations du niveau 2 ci-dessus restent ; celles-ci
+        // les détaillent, sans en créer de nouvelles entre conteneurs.
+        passerelle -> apiReservation "Plan, blocage, paiement (/api/evenements, /api/reservations)" "HTTP, REST + JSON"
+        passerelle -> apiCatalogue "Recherche, fiche (/api/catalogue)" "HTTP, REST + JSON"
+        passerelle -> apiOrganisateurs "Back-office (/api/organisateur)" "HTTP, REST + JSON"
+        apiReservation -> authentification "Exige le rôle acheteur"
+        apiOrganisateurs -> authentification "Exige un rôle organisateur et l'organisation"
+        authentification -> identite "Clés publiques (JWKS, en cache)" "HTTP"
+
+        apiReservation -> casBlocage "Demande un blocage"
+        apiReservation -> casPaiement "Demande un paiement"
+        casBlocage -> verificateurAdmission "Vérifie le jeton d'accès (port VerificateurAdmission)"
+        verificateurAdmission -> fileAttente "Clés publiques des jetons d'admission (JWKS, en cache)" "HTTP"
+        casBlocage -> depotSieges "Bloque la place (port DepotSieges)"
+        casPaiement -> depotReservations "Lit la réservation, émet le billet (port DepotReservations)"
+        casPaiement -> passerellePaiement "Paie (port PasserelleDePaiement)"
+        passerellePaiement -> identite "Jeton de service (client_credentials)" "HTTP, OAuth 2"
+        passerellePaiement -> paiement "Demande le paiement, avec clé d'idempotence" "HTTPS, REST + JSON"
+        depotSieges -> baseDeDonnees "UPDATE conditionnel et Outbox (schéma reservation)" "SQL"
+        depotReservations -> baseDeDonnees "Billet et place vendue, une transaction" "SQL"
+        tachesReservation -> baseDeDonnees "Places expirées et Outbox (SKIP LOCKED)" "SQL"
+        tachesReservation -> broker "Publie PlaceBloquee, BlocageExpire, BilletEmis (reservation.ventes)" "Protocole Kafka"
+        statistiquesVentes -> baseDeDonnees "Agrégats des places et des billets" "SQL"
+        controleStock -> baseDeDonnees "Agrégats sans verrou, toutes les 10 s" "SQL"
+        controleStock -> collecteur "Métriques métier et invariant de stock" "OTLP/HTTP"
+
+        apiCatalogue -> indexRecherche "Recherche"
+        apiCatalogue -> fichesEnCache "Lit une fiche"
+        indexRecherche -> recherche "Recherche, indexation" "HTTP, REST + JSON"
+        fichesEnCache -> cache "Fiches (cache-aside), verrou anti-avalanche" "RESP (Redis)"
+        fichesEnCache -> baseDeDonnees "Fiches en cas d'absence (schéma catalogue)" "SQL"
+        projection -> broker "Consomme catalogue.evenements" "Protocole Kafka"
+        projection -> indexRecherche "Met à jour l'index"
+        projection -> fichesEnCache "Met à jour la fiche et invalide le cache"
+
+        apiOrganisateurs -> gestionEvenements "Crée, modifie, publie"
+        gestionEvenements -> depotOrganisateurs "Lit et écrit sous l'organisation du jeton"
+        gestionEvenements -> statistiquesVentes "Ventes de ses événements (api/ de la Réservation)"
+        depotOrganisateurs -> baseDeDonnees "Schéma organisateurs sous RLS, audit, Outbox" "SQL"
+        depotOrganisateurs -> broker "Publie EvenementPublie, EvenementModifie, TarifModifie (catalogue.evenements)" "Protocole Kafka"
 
         // Environnement local : ce qui est réellement livré et démontré (ADR 022, scénario M-2).
         // Une seule machine, un seul réseau Docker, lancé par « docker compose up ».
@@ -175,6 +240,16 @@ workspace "TicketRush" "Billetterie à forte affluence pour concerts et événem
 
     views {
         systemContext ticketrush "Contexte" "C4 niveau 1 : TicketRush, ses utilisateurs et ses dépendances externes." {
+            include *
+            autoLayout lr
+        }
+
+        container ticketrush "Conteneurs" "C4 niveau 2 : unités déployables et briques d'infrastructure, avec technologie et protocole sur chaque relation (ADR 001, 002, 005)." {
+            include *
+            autoLayout lr
+        }
+
+        component coeur "Composants-Coeur" "C4 niveau 3 : composants du Cœur, groupés par module ; chaque module en hexagonal (ADR 002, 020)." {
             include *
             autoLayout lr
         }

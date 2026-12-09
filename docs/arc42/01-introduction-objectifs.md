@@ -35,11 +35,11 @@ la [section 10](10-exigences-qualite.md).
 
 | Priorité | Qualité                      | Ce que cela veut dire pour TicketRush                                                     | Scénarios      |
 | -------- | ---------------------------- | ----------------------------------------------------------------------------------------- | -------------- |
-| 1        | **Cohérence du stock**       | Zéro survente, quelle que soit la charge, même si le code a un bug                        | C-1            |
-| 2        | **Performance au pic**       | L'entrée dans la file, la recherche et la réservation restent rapides à l'ouverture ; le dashboard des organisateurs reste à jour | P-1 à P-4 |
-| 3        | **Disponibilité, résilience** | La panne du paiement ou de l'analytique n'arrête pas la vente et ne perd aucun événement | D-1 à D-3      |
-| 4        | **Équité et sécurité**       | Ordre d'admission juste, robots refusés, jetons infalsifiables, organisateurs isolés      | E-1, S-1 à S-4 |
-| 5        | **Exploitabilité, évolutivité** | On voit ce qui se passe pendant la vente ; on démarre et on étend le système facilement | O-1, M-1 à M-3 |
+| 1        | **Cohérence du stock**       | Zéro survente, quelle que soit la charge, même si le code a un bug ; aucun acheteur perdu ni admis deux fois | C-1, C-2 |
+| 2        | **Performance au pic**       | L'entrée dans la file, la recherche et la réservation restent rapides à l'ouverture ; le dashboard des organisateurs reste à jour | P-1 à P-6 |
+| 3        | **Disponibilité, résilience** | La panne d'un service, de Redis, de Keycloak ou du paiement n'arrête pas la vente et ne perd aucun événement | D-1 à D-8 |
+| 4        | **Équité et sécurité**       | Ordre d'admission juste, robots et doublons refusés, jetons infalsifiables, organisateurs isolés | E-1, E-2, S-1 à S-6 |
+| 5        | **Exploitabilité, évolutivité** | On voit ce qui se passe pendant la vente et on est alerté ; on démarre et on étend le système facilement | O-1, O-2, M-1 à M-3 |
 
 Compromis assumé : la cohérence passe avant la disponibilité pour la décision de vente (au sens de
 CAP/PACELC vu en cours). Si PostgreSQL ne peut pas confirmer un blocage, la place n'est pas vendue.

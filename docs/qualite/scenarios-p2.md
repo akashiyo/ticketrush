@@ -2,7 +2,11 @@
 
 > **De** : P2 (entrée, plateforme, exploitation). **Pour** : P1, qui tient l'arbre d'utilité et la
 > section 10 de l'arc42 ([`../arc42/10-exigences-qualite.md`](../arc42/10-exigences-qualite.md)).
-> **Jalon** : 1. **Statut** : à relire ensemble, puis à reporter dans la section 10 par P1.
+> **Jalon** : 1. **Statut** : **reporté dans la section 10 par P1 le 09/12/2026**, avec les
+> identifiants et priorités proposés (réponses aux questions de la section 5 : oui aux identifiants,
+> les 11 scénarios retenus, priorités acceptées). Précisions de la section 4 appliquées à S-1, E-1
+> et O-1 ; le point « test de charge via Traefik » devient la question Q5 de la section 10.3. La
+> section 10 fait foi ; ce document reste comme trace de la proposition.
 >
 > Périmètre de P2 (répartition du 25/11/2026) : charge à l'entrée (File d'attente, Traefik),
 > disponibilité (Keycloak, File, Redis, observabilité), sécurité (robots, jetons, accès en double),

@@ -9,14 +9,14 @@
 | 1   | Introduction et objectifs, parties prenantes  | [01-introduction-objectifs.md](01-introduction-objectifs.md) | Brouillon   |
 | 2   | Contraintes                                   | [02-contraintes.md](02-contraintes.md)                     | Brouillon   |
 | 3   | Contexte et périmètre (C4 niveau 1)           | [03-contexte.md](03-contexte.md)                           | Brouillon   |
-| 4   | Stratégie de solution                         | —                                                          | À écrire    |
-| 5   | Vues de blocs (C4 conteneurs, composants)     | —                                                          | Jalon 2     |
-| 6   | Vues d'exécution (scénarios clés)             | —                                                          | Jalon 2     |
+| 4   | Stratégie de solution                         | [04-strategie-solution.md](04-strategie-solution.md)       | Brouillon   |
+| 5   | Vues de blocs (C4 conteneurs, composants du Cœur) | [05-vues-blocs.md](05-vues-blocs.md)                   | Brouillon   |
+| 6   | Vues d'exécution (scénarios clés)             | [06-vues-execution.md](06-vues-execution.md)               | Brouillon   |
 | 7   | Vue de déploiement                            | [07-vue-deploiement.md](07-vue-deploiement.md)             | Brouillon (P2) : local livré, production cible |
-| 8   | Concepts transverses                          | —                                                          | À écrire    |
-| 9   | Décisions                                     | [../adr/liste-adr.md](../adr/liste-adr.md)                 | 22 ADR      |
-| 10  | Exigences de qualité : arbre d'utilité, scénarios | [10-exigences-qualite.md](10-exigences-qualite.md)     | Brouillon   |
-| 11  | Risques et dette technique                    | [../dette-technique.md](../dette-technique.md)             | Registre ouvert |
+| 8   | Concepts transverses                          | [08-concepts-transverses.md](08-concepts-transverses.md)   | Brouillon   |
+| 9   | Décisions                                     | [../adr/liste-adr.md](../adr/liste-adr.md)                 | 23 ADR      |
+| 10  | Exigences de qualité : arbre d'utilité, scénarios | [10-exigences-qualite.md](10-exigences-qualite.md)     | 29 scénarios ; résultats mesurés au jalon 3 |
+| 11  | Risques et dette technique                    | [11-risques-dette.md](11-risques-dette.md) · [registre](../dette-technique.md) | Risques listés ; ATAM au jalon 3 |
 | 12  | Glossaire                                     | [12-glossaire.md](12-glossaire.md)                         | Brouillon, à fixer à l'Event Storming |
 
 Domaine (DDD) : [préparation de l'Event Storming](../domaine/event-storming-preparation.md) ·
