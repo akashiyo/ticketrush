@@ -8,6 +8,7 @@ import { BASE } from "../../commun/base-de-donnees.js";
 import { REDIS } from "../../commun/commun.module.js";
 import { CONFIG, type Config } from "../../commun/config.js";
 import { BloquerPlace } from "../application/bloquer-place.js";
+import { MettreEnVente } from "../application/mettre-en-vente.js";
 import { PayerReservation } from "../application/payer-reservation.js";
 import {
   DEPOT_RESERVATIONS,
@@ -28,12 +29,14 @@ import {
   type VerificateurAdmission,
 } from "../domaine/ports.js";
 import { ControleStockPostgres } from "./controle-stock-postgres.js";
+import { DepotMiseEnVentePostgres } from "./depot-mise-en-vente-postgres.js";
 import { DepotReservationsPostgres } from "./depot-reservations-postgres.js";
 import { DepotSiegesPostgres } from "./depot-sieges-postgres.js";
 import { ReservationsController } from "./http/reservations.controller.js";
 import { LecturePlanEnCache } from "./lecture-plan-en-cache.js";
 import { LecturePlanPostgres } from "./lecture-plan-postgres.js";
 import { JaugesStock } from "./metriques-reservation.js";
+import { MiseEnVenteKafka } from "./mise-en-vente-kafka.js";
 import { InitialisationReservation } from "./migrations-reservation.js";
 import { Disjoncteur } from "./paiement/disjoncteur.js";
 import { creerFournisseurJetonService } from "./paiement/jeton-service.js";
@@ -112,6 +115,15 @@ import { creerVerificateurAdmissionFile } from "./verificateur-admission-jose.js
         }),
       inject: [CONFIG],
     },
+
+    // Mise en vente des événements publiés (D-022, ADR 023)
+    {
+      provide: MettreEnVente,
+      useFactory: (db: NodePgDatabase, nouvelId: GenerateurId) =>
+        new MettreEnVente(new DepotMiseEnVentePostgres(db, nouvelId)),
+      inject: [BASE, GENERATEUR_ID],
+    },
+    MiseEnVenteKafka,
 
     // Anti-rejeu des jetons d'accès (ADR 011)
     {

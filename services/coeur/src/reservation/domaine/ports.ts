@@ -1,4 +1,5 @@
 import type { Admission, Blocage, DemandeBlocage } from "./blocage.js";
+import type { EvenementEnVente, PlaceACreer } from "./mise-en-vente.js";
 import type { PlanDeSalle } from "./plan.js";
 import type { Billet, DemandePaiement, Reservation, ResultatPaiement } from "./reservation.js";
 
@@ -67,6 +68,17 @@ export interface RegistreJetonsConsommes {
   consommer(jti: string, expireLe: Date): Promise<boolean>;
   /** Rend un jeton dont le blocage a échoué (place déjà prise) : l'acheteur peut en tenter une autre. */
   rendre(jti: string): Promise<void>;
+}
+
+/** Les places et les prix à vendre, tenus à jour depuis les événements du catalogue (D-022). */
+export interface DepotMiseEnVente {
+  /**
+   * Crée les catégories et leurs places, en une transaction. Idempotent : une catégorie déjà
+   * connue n'est pas recréée (livraison au moins une fois, ADR 007). Renvoie le nombre de places créées.
+   */
+  ouvrir(evenement: EvenementEnVente, places: PlaceACreer[]): Promise<number>;
+  /** Met à jour le prix d'une catégorie : il vaut pour les blocages suivants. */
+  changerPrix(evenementId: string, categorieId: string, prixCentimes: number): Promise<void>;
 }
 
 export type GenerateurId = () => string;
