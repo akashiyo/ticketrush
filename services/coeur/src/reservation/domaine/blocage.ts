@@ -40,6 +40,17 @@ export class AdmissionRefusee extends Error {
   }
 }
 
+/**
+ * Le rejeu du jeton ne peut pas être vérifié (Redis indisponible). Refus par sécurité : aucun
+ * blocage sans vérification complète du jeton (S-2) ; l'acheteur réessaie (503).
+ */
+export class VerificationIndisponible extends Error {
+  constructor(cause?: unknown) {
+    super("Vérification du jeton d'accès momentanément indisponible", { cause });
+    this.name = "VerificationIndisponible";
+  }
+}
+
 /** La place demandée est déjà prise, ou il ne reste aucune place libre dans la catégorie. */
 export class PlaceIndisponible extends Error {
   constructor() {

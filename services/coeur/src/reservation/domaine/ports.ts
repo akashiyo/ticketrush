@@ -58,6 +58,17 @@ export interface VerificateurAdmission {
   verifier(jetonAcces: string): Promise<Admission>;
 }
 
+/**
+ * Anti-rejeu des jetons d'accès (ADR 011, scénario S-2) : un jeton ne sert qu'à un seul blocage
+ * réussi. Implémenté dans Redis (`SET jti:<jti> NX EX <durée restante>`).
+ */
+export interface RegistreJetonsConsommes {
+  /** Consomme le jeton jusqu'à son expiration ; `false` s'il l'est déjà (rejeu). */
+  consommer(jti: string, expireLe: Date): Promise<boolean>;
+  /** Rend un jeton dont le blocage a échoué (place déjà prise) : l'acheteur peut en tenter une autre. */
+  rendre(jti: string): Promise<void>;
+}
+
 export type GenerateurId = () => string;
 export type Horloge = () => Date;
 
@@ -67,5 +78,6 @@ export const LECTURE_PLAN = Symbol("LecturePlan");
 export const STATISTIQUES_VENTES = Symbol("StatistiquesVentes");
 export const PASSERELLE_PAIEMENT = Symbol("PasserelleDePaiement");
 export const VERIFICATEUR_ADMISSION = Symbol("VerificateurAdmission");
+export const REGISTRE_JETONS = Symbol("RegistreJetonsConsommes");
 export const GENERATEUR_ID = Symbol("GenerateurId");
 export const HORLOGE = Symbol("Horloge");

@@ -2,8 +2,10 @@ import { randomUUID } from "node:crypto";
 
 import { Module } from "@nestjs/common";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
+import type { Redis } from "ioredis";
 
 import { BASE } from "../../commun/base-de-donnees.js";
+import { REDIS } from "../../commun/commun.module.js";
 import { CONFIG, type Config } from "../../commun/config.js";
 import { BloquerPlace } from "../application/bloquer-place.js";
 import { PayerReservation } from "../application/payer-reservation.js";
@@ -18,6 +20,8 @@ import {
   type Horloge,
   LECTURE_PLAN,
   PASSERELLE_PAIEMENT,
+  REGISTRE_JETONS,
+  type RegistreJetonsConsommes,
   STATISTIQUES_VENTES,
   type PasserelleDePaiement,
   VERIFICATEUR_ADMISSION,
@@ -34,6 +38,7 @@ import { InitialisationReservation } from "./migrations-reservation.js";
 import { Disjoncteur } from "./paiement/disjoncteur.js";
 import { creerFournisseurJetonService } from "./paiement/jeton-service.js";
 import { PasserelleFauxPaiement } from "./paiement/passerelle-faux-paiement.js";
+import { RegistreJetonsRedis } from "./registre-jetons-redis.js";
 import { StatistiquesVentesPostgres } from "./statistiques-ventes-postgres.js";
 import { TachesPeriodiques } from "./taches-periodiques.js";
 import { creerVerificateurAdmissionFile } from "./verificateur-admission-jose.js";
@@ -108,15 +113,23 @@ import { creerVerificateurAdmissionFile } from "./verificateur-admission-jose.js
       inject: [CONFIG],
     },
 
+    // Anti-rejeu des jetons d'accès (ADR 011)
+    {
+      provide: REGISTRE_JETONS,
+      useFactory: (redis: Redis) => new RegistreJetonsRedis(redis),
+      inject: [REDIS],
+    },
+
     // Cas d'usage
     {
       provide: BloquerPlace,
       useFactory: (
         verificateur: VerificateurAdmission,
+        registre: RegistreJetonsConsommes,
         depot: DepotSieges,
         nouvelId: GenerateurId,
-      ) => new BloquerPlace(verificateur, depot, nouvelId),
-      inject: [VERIFICATEUR_ADMISSION, DEPOT_SIEGES, GENERATEUR_ID],
+      ) => new BloquerPlace(verificateur, registre, depot, nouvelId),
+      inject: [VERIFICATEUR_ADMISSION, REGISTRE_JETONS, DEPOT_SIEGES, GENERATEUR_ID],
     },
     {
       provide: PayerReservation,

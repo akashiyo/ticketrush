@@ -22,7 +22,11 @@ import { z } from "zod";
 import { ExigerRole, type RequeteAuthentifiee } from "../../../commun/authentification.js";
 import { BloquerPlace } from "../../application/bloquer-place.js";
 import { PayerReservation } from "../../application/payer-reservation.js";
-import { AdmissionRefusee, PlaceIndisponible } from "../../domaine/blocage.js";
+import {
+  AdmissionRefusee,
+  PlaceIndisponible,
+  VerificationIndisponible,
+} from "../../domaine/blocage.js";
 import { LECTURE_PLAN, type LecturePlan } from "../../domaine/ports.js";
 import {
   type Billet,
@@ -54,6 +58,9 @@ function lire<T>(schema: z.ZodType<T>, valeur: unknown, quoi: string): T {
 function traduire(erreur: unknown): never {
   if (erreur instanceof AdmissionRefusee) throw new ForbiddenException(erreur.message);
   if (erreur instanceof PlaceIndisponible) throw new ConflictException(erreur.message);
+  if (erreur instanceof VerificationIndisponible) {
+    throw new ServiceUnavailableException("Vérification du jeton indisponible : réessayez");
+  }
   if (erreur instanceof ReservationIntrouvable) throw new NotFoundException(erreur.message);
   if (erreur instanceof DelaiDePaiementDepasse) throw new ConflictException(erreur.message);
   if (erreur instanceof PlacePerdueApresPaiement) throw new ConflictException(erreur.message);
