@@ -16,4 +16,5 @@ WORKDIR /app
 COPY --from=construction --chown=node:node /sortie ./
 USER node
 EXPOSE 3000
-CMD ["node", "dist/main.js"]
+# Le SDK OpenTelemetry est chargé avant l'application (ADR 017).
+CMD ["node", "--import", "@ticketrush/observabilite/demarrer", "dist/main.js"]

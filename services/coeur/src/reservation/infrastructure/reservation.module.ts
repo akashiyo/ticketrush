@@ -23,11 +23,13 @@ import {
   VERIFICATEUR_ADMISSION,
   type VerificateurAdmission,
 } from "../domaine/ports.js";
+import { ControleStockPostgres } from "./controle-stock-postgres.js";
 import { DepotReservationsPostgres } from "./depot-reservations-postgres.js";
 import { DepotSiegesPostgres } from "./depot-sieges-postgres.js";
 import { ReservationsController } from "./http/reservations.controller.js";
 import { LecturePlanEnCache } from "./lecture-plan-en-cache.js";
 import { LecturePlanPostgres } from "./lecture-plan-postgres.js";
+import { JaugesStock } from "./metriques-reservation.js";
 import { InitialisationReservation } from "./migrations-reservation.js";
 import { Disjoncteur } from "./paiement/disjoncteur.js";
 import { creerFournisseurJetonService } from "./paiement/jeton-service.js";
@@ -66,6 +68,14 @@ import { creerVerificateurAdmissionFile } from "./verificateur-admission-jose.js
       useFactory: (db: NodePgDatabase) => new LecturePlanEnCache(new LecturePlanPostgres(db)),
       inject: [BASE],
     },
+
+    // Contrôle continu du stock et métriques métier (ADR 017, 018)
+    {
+      provide: ControleStockPostgres,
+      useFactory: (db: NodePgDatabase) => new ControleStockPostgres(db),
+      inject: [BASE],
+    },
+    JaugesStock,
 
     // Ventes par événement, lues par le dashboard des organisateurs
     {

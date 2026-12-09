@@ -32,6 +32,7 @@ import {
   PlacePerdueApresPaiement,
   ReservationIntrouvable,
 } from "../../domaine/reservation.js";
+import { compterBlocage, compterPaiement } from "../metriques-reservation.js";
 
 const identifiant = z.uuid();
 const corpsBlocage = z.union([
@@ -116,6 +117,7 @@ export class ReservationsController {
             ? { type: "siege", evenementId, siegeId: corps.siegeId }
             : { type: "placement-libre", evenementId, categorieId: corps.categorieId },
       });
+      compterBlocage();
       return {
         reservationId: blocage.reservationId,
         siegeId: blocage.siegeId,
@@ -123,6 +125,7 @@ export class ReservationsController {
         bloqueJusqua: blocage.bloqueJusqua.toISOString(),
       };
     } catch (erreur) {
+      compterBlocage(erreur);
       traduire(erreur);
     }
   }
@@ -150,8 +153,10 @@ export class ReservationsController {
         cleIdempotence: cle,
         moyenDePaiement: corps.moyenDePaiement,
       });
+      compterPaiement();
       return versReponseBillet(billet);
     } catch (erreur) {
+      compterPaiement(erreur);
       traduire(erreur);
     }
   }

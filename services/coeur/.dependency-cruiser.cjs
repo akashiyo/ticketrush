@@ -68,14 +68,15 @@ module.exports = {
     {
       name: "pas-d-autre-service",
       comment:
-        "ADR 001 : le Cœur n'importe le code d'aucun autre service. Seul point de contact : " +
-        "les contrats (packages/contrats).",
+        "ADR 001 : le Cœur n'importe le code d'aucun autre service. Seuls paquets partagés " +
+        "autorisés : les contrats (packages/contrats) et la télémétrie commune " +
+        "(packages/observabilite, ADR 017).",
       severity: "error",
       from: { path: "^src/" },
-      // Tout ce qui sort du dossier du Cœur, sauf les contrats et les bibliothèques installées.
+      // Tout ce qui sort du dossier du Cœur, sauf les paquets partagés et les bibliothèques.
       to: {
         path: "^\\.\\./",
-        pathNot: ["^\\.\\./\\.\\./packages/contrats/", "(^|/)node_modules/"],
+        pathNot: ["^\\.\\./\\.\\./packages/(contrats|observabilite)/", "(^|/)node_modules/"],
       },
     },
     {
