@@ -28,8 +28,13 @@ import { SanteController } from "./infrastructure/http/sante.controller.js";
     { provide: DEPOT_PAIEMENTS, useClass: DepotPaiementsMemoire },
     {
       provide: CreerPaiement,
-      useFactory: (depot: DepotPaiements) => new CreerPaiement(depot),
-      inject: [DEPOT_PAIEMENTS],
+      useFactory: (depot: DepotPaiements, config: Config) =>
+        new CreerPaiement(depot, undefined, {
+          instabilite: config.instabilite,
+          tirage: Math.random,
+          attendre: (ms) => new Promise((resoudre) => setTimeout(resoudre, ms)),
+        }),
+      inject: [DEPOT_PAIEMENTS, CONFIG],
     },
     JetonServiceGuard,
   ],

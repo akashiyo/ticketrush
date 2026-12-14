@@ -1,3 +1,4 @@
+import { TOPIC_CATALOGUE, TOPIC_VENTES } from "@ticketrush/contrats";
 import { createLocalJWKSet, decodeJwt, errors, jwtVerify } from "jose";
 import type { Redis } from "ioredis";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -7,6 +8,7 @@ import { DepotFileRedis } from "../infrastructure/depot-redis.js";
 import { AUDIENCE_RESERVATION, SignataireJose } from "../infrastructure/signataire-jose.js";
 import { demarrerRedis } from "../test/redis-de-test.js";
 import { FileAttente, VenteInconnueErreur } from "./file-attente.js";
+import { SuiviStock } from "./suivi-stock.js";
 
 const OUVERTURE = new Date("2026-12-01T10:00:00Z");
 const EMETTEUR = "ticketrush-file-attente";
@@ -99,6 +101,7 @@ describe("Position et temps d'attente", () => {
       attenteEstimeeSec: 3, // 5 acheteurs ÷ 2 par seconde
       prochainAppelDansSec: 2,
       ouvertureLe: OUVERTURE.toISOString(),
+      venteComplete: false,
     });
   });
 
@@ -215,5 +218,71 @@ describe("Jeton d'accès signé et limité dans le temps", () => {
     const ttl = await redis.ttl("admis:concert-1:alice");
     expect(ttl).toBeGreaterThan(590);
     expect(ttl).toBeLessThanOrEqual(600);
+  });
+});
+
+describe("Vente complète (stock suivi à partir des événements du Cœur)", () => {
+  const vente = (type: string, id: string) =>
+    JSON.stringify({ id, type, evenementId: "concert-1", donnees: { categorieId: "c" } });
+  const publication = (capacite: number, version = 1) =>
+    JSON.stringify({
+      id: `pub-${version}`,
+      type: "EvenementPublie",
+      evenementId: "concert-1",
+      donnees: { categories: [{ capacite }], versionEvenement: version },
+    });
+
+  it("n'admet pas plus d'acheteurs qu'il ne reste de places, puis plus du tout", async () => {
+    const { file, horloge } = await nouvelleFile({ debit: 5 });
+    const suivi = new SuiviStock(new DepotFileRedis(redis));
+    await suivi.traiter(TOPIC_CATALOGUE, publication(3));
+    await suivi.traiter(TOPIC_VENTES, vente("PlaceBloquee", "m1"));
+    for (const acheteur of ["a", "b", "c", "d"]) await file.entrer("concert-1", acheteur);
+
+    horloge.maintenant = new Date(OUVERTURE.getTime() + 1_000);
+    expect(await file.admettreUnTour()).toBe(2); // 3 places − 1 bloquée
+    await suivi.traiter(TOPIC_VENTES, vente("PlaceBloquee", "m2"));
+    await suivi.traiter(TOPIC_VENTES, vente("PlaceBloquee", "m3"));
+    expect(await file.admettreUnTour()).toBe(0);
+    // L'ordre d'avant l'ouverture est tiré au sort : on regarde ceux qui attendent encore.
+    const etats = await Promise.all(
+      ["a", "b", "c", "d"].map((a) => file.consulter("concert-1", a)),
+    );
+    const enAttente = etats.filter((e) => e.statut === "en_attente");
+    expect(enAttente).toHaveLength(2);
+    for (const etat of enAttente) expect(etat).toMatchObject({ venteComplete: true });
+  });
+
+  it("reprend les admissions quand un blocage expire, et ignore un doublon", async () => {
+    const { file, horloge } = await nouvelleFile({ debit: 5 });
+    const suivi = new SuiviStock(new DepotFileRedis(redis));
+    await suivi.traiter(TOPIC_CATALOGUE, publication(1));
+    expect(await suivi.traiter(TOPIC_VENTES, vente("PlaceBloquee", "m1"))).toBe("applique");
+    await file.entrer("concert-1", "a");
+    horloge.maintenant = new Date(OUVERTURE.getTime() + 1_000);
+    expect(await file.admettreUnTour()).toBe(0);
+
+    expect(await suivi.traiter(TOPIC_VENTES, vente("BlocageExpire", "m2"))).toBe("applique");
+    expect(await suivi.traiter(TOPIC_VENTES, vente("BlocageExpire", "m2"))).toBe("doublon");
+    expect(await file.admettreUnTour()).toBe(1);
+  });
+
+  it("admet au débit tant que la capacité est inconnue, et mesure chaque vente", async () => {
+    const { file, horloge } = await nouvelleFile({ debit: 2 });
+    for (const acheteur of ["a", "b", "c"]) await file.entrer("concert-1", acheteur);
+    expect(await file.mesurer()).toEqual([
+      { evenementId: "concert-1", enAttente: 3, debitParSeconde: 2, placesRestantes: null },
+    ]);
+    horloge.maintenant = new Date(OUVERTURE.getTime() + 1_000);
+    expect(await file.admettreUnTour()).toBe(2);
+  });
+
+  it("ignore une capacité plus ancienne que celle connue", async () => {
+    const depot = new DepotFileRedis(redis);
+    const suivi = new SuiviStock(depot);
+    await suivi.traiter(TOPIC_CATALOGUE, publication(500, 2));
+    expect(await suivi.traiter(TOPIC_CATALOGUE, publication(100, 1))).toBe("doublon");
+    expect(await depot.stockRestant("concert-1")).toBe(500);
+    expect(await suivi.traiter(TOPIC_VENTES, "{illisible")).toBe("ignore");
   });
 });

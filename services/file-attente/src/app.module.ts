@@ -2,6 +2,7 @@ import { Inject, Module, type OnApplicationShutdown } from "@nestjs/common";
 import { Redis } from "ioredis";
 
 import { FileAttente } from "./application/file-attente.js";
+import { SuiviStock } from "./application/suivi-stock.js";
 import {
   DEPOT_FILE,
   type DepotFile,
@@ -12,6 +13,7 @@ import {
 import { AdmissionWorker } from "./infrastructure/admission.worker.js";
 import { CONFIG, type Config, lireConfig } from "./infrastructure/config.js";
 import { DepotFileRedis } from "./infrastructure/depot-redis.js";
+import { KafkaFile } from "./infrastructure/kafka-file.js";
 import {
   creerVerificateurKeycloak,
   VERIFICATEUR_JETON,
@@ -80,8 +82,14 @@ export const REDIS = Symbol("Redis");
       useFactory: (config: Config) => creerVerificateurKeycloak(config),
       inject: [CONFIG],
     },
+    {
+      provide: SuiviStock,
+      useFactory: (depot: DepotFile) => new SuiviStock(depot),
+      inject: [DEPOT_FILE],
+    },
     MetriquesFile,
     AdmissionWorker,
+    KafkaFile,
   ],
 })
 export class AppModule implements OnApplicationShutdown {

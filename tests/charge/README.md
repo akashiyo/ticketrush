@@ -27,6 +27,14 @@ constant pendant une minute (P-1). Le test vise la File et le Cœur en direct
 (`BASE_FILE=http://localhost:3001`, `BASE_COEUR=http://localhost:3002`) : la limite de débit de
 Traefik, comptée par adresse IP, bloquerait un test lancé depuis une seule machine (dette D-024).
 
+**Passer par Traefik** (dette D-024) : la surcouche de charge relève les limites de débit de Traefik, comptées par adresse IP. Le trafic du test traverse alors le point d'entrée et compte dans les SLO et les alertes (`docs/exploitation/slo.md`) :
+
+```
+BASE_FILE=http://localhost:8000/api/file BASE_COEUR=http://localhost:8000/api ACHETEURS=2000 tests/charge/lancer.sh
+```
+
+La surcouche fournit aussi à la File des secrets fixes (dette D-015) : elle peut redémarrer pendant le test sans invalider les jetons d'admission déjà remis. Choisir l'un ou l'autre accès par défaut, et en CI, reste à décider avec P1.
+
 **En CI** (ADR 021, fonction de fitness n° 3) : job « performance » de `.github/workflows/ci.yml`,
 2 000 acheteurs à chaque poussée, seuils k6 puis contrôle de survente.
 

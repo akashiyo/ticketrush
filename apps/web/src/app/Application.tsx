@@ -8,10 +8,12 @@ import { Reservation } from "../pages/p1/Reservation";
 import { Accueil } from "../pages/p2/Accueil";
 import { ConnexionRetour } from "../pages/p2/ConnexionRetour";
 import { SalleAttente } from "../pages/p2/SalleAttente";
+import { TableauDirect } from "../pages/p2/TableauDirect";
 
 /**
  * Routes de l'application. Chaque page vit dans le dossier de sa piste :
- * pages/p1 (catalogue, réservation, organisateurs) et pages/p2 (connexion, file d'attente).
+ * pages/p1 (catalogue, réservation, organisateurs) et pages/p2 (connexion, file d'attente,
+ * ventes en direct des organisateurs).
  */
 export const routes = [
   {
@@ -25,6 +27,9 @@ export const routes = [
       { path: "/vente/:evenementId", element: <SalleAttente /> },
       { path: "/vente/:evenementId/reservation", element: <Reservation /> },
       { path: "/organisateur", element: <Organisateur /> },
+      // Tableau de bord en direct (module Analytique, ADR 019).
+      { path: "/organisateur/direct", element: <TableauDirect /> },
+      { path: "/organisateur/direct/:evenementId", element: <TableauDirect /> },
       { path: "*", element: <p role="alert">Page introuvable.</p> },
     ],
   },

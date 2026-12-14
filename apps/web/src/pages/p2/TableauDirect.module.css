@@ -1,0 +1,25 @@
+/* Indicateurs du tableau de bord en direct, en cartes. */
+.indicateurs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.indicateurs > div {
+  padding: 0.75rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.5rem;
+}
+
+.indicateurs dt {
+  font-size: 0.85rem;
+  color: #4b5563;
+}
+
+.indicateurs dd {
+  margin: 0.25rem 0 0;
+  font-size: 1.4rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

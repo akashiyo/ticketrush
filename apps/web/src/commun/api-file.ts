@@ -8,6 +8,8 @@ export type EtatFile =
       attenteEstimeeSec: number;
       prochainAppelDansSec: number;
       ouvertureLe: string;
+      /** Plus de place libre pour l'instant (absent des anciennes versions de la File). */
+      venteComplete?: boolean;
     }
   | { statut: "admis"; jetonAcces: string; expireLe: string }
   | { statut: "absent" };

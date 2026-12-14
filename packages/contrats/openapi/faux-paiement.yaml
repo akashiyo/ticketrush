@@ -14,6 +14,14 @@ info:
     Le prestataire est simulé : `moyenDePaiement.jeton = "carte-refusee"` provoque un refus, tout
     autre jeton est accepté. Aucune donnée bancaire.
 
+    Il est aussi **instable**, comme un vrai prestataire (dette D-027, scénario D-1) :
+    - `"carte-indisponible"` : réponse 503, rien n'est enregistré ;
+    - `"carte-lente"` : le paiement est enregistré, mais la réponse arrive après le délai du Cœur
+      (5 s par défaut) ; la nouvelle tentative avec la même clé est rejouée ;
+    - des taux réglables par variables d'environnement (`PAIEMENT_TAUX_INDISPONIBILITE`,
+      `PAIEMENT_TAUX_LENTEUR`, `PAIEMENT_LATENCE_MS`, `PAIEMENT_LENTEUR_MS`) appliquent ces
+      comportements au hasard.
+
 servers:
   - url: http://faux-paiement:3000
     description: Depuis les autres conteneurs du Compose
@@ -59,6 +67,13 @@ paths:
           $ref: "#/components/responses/Erreur"
         "422":
           $ref: "#/components/responses/Erreur"
+        "503":
+          description: Prestataire indisponible (simulation, D-027). Rien n'est enregistré ; réessayer avec la même clé.
+          headers:
+            Retry-After:
+              description: Secondes à attendre avant une nouvelle tentative
+              schema:
+                type: string
 
   /paiements/{id}:
     get:

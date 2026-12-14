@@ -28,6 +28,20 @@ export interface DepotFile {
   ): Promise<void>;
   lireAdmission(evenementId: string, acheteurId: string): Promise<Admission | null>;
 
+  /**
+   * Stock restant suivi à partir des événements du Cœur (ADR 008). Chaque fait n'est appliqué
+   * qu'une fois (identifiant du message) : l'Outbox livre au moins une fois.
+   */
+  appliquerVariationStock(
+    messageId: string,
+    evenementId: string,
+    variation: number,
+  ): Promise<boolean>;
+  /** Capacité de la vente, si la version est plus récente que celle connue. */
+  enregistrerCapacite(evenementId: string, capacite: number, version: number): Promise<boolean>;
+  /** Places restantes, ou null si la capacité de la vente est inconnue. */
+  stockRestant(evenementId: string): Promise<number | null>;
+
   /** Verrou de courte durée : un seul worker admet à la fois (ADR 008). */
   prendreVerrou(nom: string, dureeMs: number): Promise<boolean>;
 }

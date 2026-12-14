@@ -50,7 +50,7 @@ workspace "TicketRush" "Billetterie à forte affluence pour concerts et événem
                 }
                 authentification = component "Authentification" "Vérifie localement les jetons Keycloak ; extrait l'utilisateur, ses rôles et son organisation." "jose, garde NestJS"
             }
-            analytique = container "Analytique" "Traitement en flux des événements de vente, dashboard en direct des organisateurs." "NestJS, KafkaJS" "Prevu"
+            analytique = container "Analytique" "Traitement en flux des événements de vente, dashboard en direct des organisateurs." "NestJS, KafkaJS"
             baseDeDonnees = container "Base de données" "Source de vérité : un schéma par module du Cœur, Row-Level Security ; base de Keycloak." "PostgreSQL 18" "BaseDeDonnees"
             cache = container "Redis" "File d'attente (sorted set), anti-rejeu des jetons, cache du catalogue, agrégats de l'analytique." "Redis 8, persistance AOF" "BaseDeDonnees"
             broker = container "Broker d'événements" "Événements de vente publiés par l'Outbox, rejouables, registre de schémas." "Redpanda (protocole Kafka)" "File"
@@ -80,6 +80,7 @@ workspace "TicketRush" "Billetterie à forte affluence pour concerts et événem
         passerelle -> analytique "Dashboard en direct des organisateurs" "HTTP, SSE"
         fileAttente -> cache "Positions, admissions, anti-rejeu, défis" "RESP (Redis)"
         fileAttente -> identite "Clés publiques des jetons utilisateurs (JWKS, en cache)" "HTTP"
+        fileAttente -> broker "Lit les ventes (stock restant), publie la longueur de la file (file.admissions)" "Protocole Kafka"
         coeur -> baseDeDonnees "Lit et écrit les places, réservations, billets, Outbox" "SQL (protocole PostgreSQL)"
         coeur -> cache "Cache des fiches d'événement" "RESP (Redis)"
         coeur -> recherche "Projette le catalogue, recherche" "HTTP, REST + JSON"
@@ -87,7 +88,7 @@ workspace "TicketRush" "Billetterie à forte affluence pour concerts et événem
         coeur -> fileAttente "Clés publiques des jetons d'admission (JWKS, en cache)" "HTTP"
         coeur -> identite "Clés publiques (JWKS) et jeton de service pour le paiement" "HTTP, OAuth 2"
         coeur -> paiement "Demande le paiement, avec clé d'idempotence" "HTTPS, REST + JSON"
-        analytique -> broker "Consomme les événements de vente" "Protocole Kafka"
+        analytique -> broker "Consomme les événements de vente et les mesures de la file" "Protocole Kafka"
         analytique -> cache "Agrégats des fenêtres de temps" "RESP (Redis)"
         identite -> baseDeDonnees "Comptes, rôles, sessions (base keycloak)" "JDBC"
         passerelle -> collecteur "Traces et métriques" "OTLP/HTTP"
@@ -164,7 +165,7 @@ workspace "TicketRush" "Billetterie à forte affluence pour concerts et événem
                     deploymentNode "faux-paiement" "Arrêté pendant la démo de panne (D-1)." "Image construite · 0,5 CPU · 256 Mo" {
                         softwareSystemInstance paiement
                     }
-                    deploymentNode "analytique" "Pas encore livré." "Image construite" "Prevu" {
+                    deploymentNode "analytique" "Rattrape les événements à son redémarrage (D-2)." "Image construite · 0,5 CPU · 256 Mo" {
                         containerInstance analytique
                     }
                     deploymentNode "postgres" "Volume postgres-data." "postgres:18-alpine · 2 CPU · 1 Go" {

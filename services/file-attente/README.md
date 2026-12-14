@@ -4,18 +4,20 @@ Service NestJS qui contrôle l'entrée dans une mise en vente : il absorbe le pi
 
 - **Adresse publique, via Traefik : `http://localhost:8000/api/file`** (avec limitation de débit). C'est celle que doivent utiliser l'application web et les tests de charge.
 - Accès direct, pour le développement uniquement (sans limitation) : `http://localhost:3001` · depuis un conteneur : `http://file-attente:3000`
-- Stockage : Redis (`file:{événement}`, `admis:{événement}:{acheteur}`, `vente:{événement}`)
+- Stockage : Redis (`file:{événement}`, `admis:{événement}:{acheteur}`, `vente:{événement}`, `stock:{événement}`)
+- Redpanda (facultatif, `KAFKA_BROKERS`) : lit `reservation.ventes` et `catalogue.evenements` du Cœur pour suivre le stock restant ; publie `FileMesuree` sur `file.admissions` chaque seconde (contrat [`evenements-file.yaml`](../../packages/contrats/asyncapi/evenements-file.yaml)). Redpanda arrêté, la file continue d'admettre au débit réglé.
 
 ## Règles
 
-| Règle                             | Comment                                                                                                                                                                                          |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Protection contre les robots**  | Quatre couches (ADR 012) : limitation de débit par IP dans Traefik, preuve de travail **ALTCHA** à chaque entrée, compte obligatoire, une seule position par compte                              |
-| **Compte obligatoire**            | Jeton Keycloak avec le rôle `acheteur` (audience `ticketrush-api`)                                                                                                                               |
-| **Une seule position par compte** | Entrer plusieurs fois (onglets, appareils) renvoie la même place. Un acheteur déjà admis n'est pas remis en file                                                                                 |
-| **Équité**                        | Arrivés **avant** l'ouverture : ordre **tiré au sort**. Arrivés **après** : premier arrivé, premier servi. Tous ceux d'avant passent avant ceux d'après                                          |
-| **Admission**                     | Un worker admet chaque seconde les N premiers (N = débit par seconde). Un verrou Redis garantit qu'une seule instance admet à chaque tour. Rien avant l'ouverture                                |
-| **Jeton d'accès**                 | JWT **ES256**, valable **10 minutes**, lié à l'acheteur (`sub`) et à la vente (`evt`), audience `reservation`, identifiant unique `jti`. Le Cœur le vérifie avec la clé publique publiée en JWKS |
+| Règle                             | Comment                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Protection contre les robots**  | Quatre couches (ADR 012) : limitation de débit par IP dans Traefik, preuve de travail **ALTCHA** à chaque entrée, compte obligatoire, une seule position par compte                                                                                                                                                                                                                                                                                                        |
+| **Compte obligatoire**            | Jeton Keycloak avec le rôle `acheteur` (audience `ticketrush-api`)                                                                                                                                                                                                                                                                                                                                                                                                         |
+| **Une seule position par compte** | Entrer plusieurs fois (onglets, appareils) renvoie la même place. Un acheteur déjà admis n'est pas remis en file                                                                                                                                                                                                                                                                                                                                                           |
+| **Équité**                        | Arrivés **avant** l'ouverture : ordre **tiré au sort**. Arrivés **après** : premier arrivé, premier servi. Tous ceux d'avant passent avant ceux d'après                                                                                                                                                                                                                                                                                                                    |
+| **Admission**                     | Un worker admet chaque seconde les N premiers (N = débit par seconde). Un verrou Redis garantit qu'une seule instance admet à chaque tour. Rien avant l'ouverture                                                                                                                                                                                                                                                                                                          |
+| **Vente complète**                | La File suit le stock restant (capacité de `EvenementPublie`, − 1 par `PlaceBloquee`, + 1 par `BlocageExpire`, chaque fait appliqué une fois). À zéro, elle **cesse d'admettre** : les acheteurs gardent leur place et voient `venteComplete: true`. Des blocages expirent : les admissions reprennent dans l'ordre. Le stock de la File est indicatif ; la garantie de zéro survente reste dans PostgreSQL (ADR 003). Capacité inconnue : admission au débit, comme avant |
+| **Jeton d'accès**                 | JWT **ES256**, valable **10 minutes**, lié à l'acheteur (`sub`) et à la vente (`evt`), audience `reservation`, identifiant unique `jti`. Le Cœur le vérifie avec la clé publique publiée en JWKS                                                                                                                                                                                                                                                                           |
 
 ## API
 
@@ -49,7 +51,8 @@ Les deux renvoient l'état de l'acheteur :
   "position": 18342,
   "attenteEstimeeSec": 92,
   "prochainAppelDansSec": 30,
-  "ouvertureLe": "2026-12-01T10:00:00.000Z"
+  "ouvertureLe": "2026-12-01T10:00:00.000Z",
+  "venteComplete": false
 }
 ```
 
@@ -96,16 +99,27 @@ La limite est comptée par instance de Traefik (registre de dette, D-006). Des a
 | `ALTCHA_SECRET`     | Secret HMAC qui signe les défis. Vide : généré au démarrage (une seule instance, D-015)                                                             | vide     |
 | `ALTCHA_DIFFICULTE` | Compteur maximal à essayer. Plus grand = plus long à résoudre. À calibrer sur un téléphone modeste (environ 1 s visé)                               | `100000` |
 
-Avec la difficulté par défaut, un défi se résout en moins de 0,1 s sur un ordinateur récent. Un robot qui veut 10 000 positions doit fournir 10 000 calculs, alors qu'un humain ne le paie qu'une fois.
+**Calibration (13/12/2026)**, 20 défis par niveau, résolus par `altcha-lib` dans Node.js sur un ordinateur portable récent (Intel Core Ultra 7) :
+
+| `ALTCHA_DIFFICULTE` | Médiane | 90e centile | Maximum |
+| ------------------- | ------- | ----------- | ------- |
+| 25 000              | 52 ms   | 73 ms       | 87 ms   |
+| 50 000              | 120 ms  | 159 ms      | 195 ms  |
+| **100 000**         | 170 ms  | 235 ms      | 236 ms  |
+| 200 000             | 294 ms  | 342 ms      | 375 ms  |
+
+Le navigateur (WebCrypto, dans un worker) et surtout un téléphone d'entrée de gamme sont plusieurs fois plus lents : à 100 000, on reste sous l'objectif d'environ 1 s sur téléphone, même 4 fois plus lent. On **garde 100 000**. À mesurer sur un vrai téléphone avant la soutenance (dette D-010). Un robot qui veut 10 000 positions doit fournir 10 000 calculs, alors qu'un humain ne le paie qu'une fois.
 
 ## Clé de signature
 
 Variable `FILE_JETON_CLE_PRIVEE_PEM` (`.env.example`) : clé privée EC P-256 au format PKCS#8. **Absente**, une clé est générée au démarrage, ce qui suffit avec une seule instance. Mais elle change à chaque redémarrage, et les jetons émis avant deviennent invalides (registre de dette, D-015).
 
+Les deux secrets (`JETON_CLE_PRIVEE_PEM`, `ALTCHA_SECRET`) peuvent aussi être lus dans un fichier : `JETON_CLE_PRIVEE_PEM_FICHIER`, `ALTCHA_SECRET_FICHIER` (secrets Docker, montés sous `/run/secrets`). C'est ce que fait la surcouche du test de charge, avec des secrets écrits par `tests/charge/identite-de-test/generer.mjs` : la File peut redémarrer pendant le test, ou tourner à plusieurs instances, sans invalider les jetons émis.
+
 ## Organisation du code (ADR 020)
 
 - `src/domaine/` : règles pures (score d'entrée, attente estimée, prochain appel) et ports
-- `src/application/` : cas d'usage `FileAttente` (entrer, consulter, tour d'admission)
-- `src/infrastructure/` : Redis, signature des jetons, protection ALTCHA, worker d'admission, HTTP et rôles
+- `src/application/` : cas d'usage `FileAttente` (entrer, consulter, tour d'admission, mesures) et `SuiviStock` (stock restant)
+- `src/infrastructure/` : Redis, signature des jetons, protection ALTCHA, worker d'admission, Redpanda (`kafka-file.ts`), HTTP et rôles (clés Keycloak gardées si Keycloak tombe, `cles-resilientes.ts`, D-029)
 
 Tests : `pnpm --filter @ticketrush/file-attente test` (démarrent un vrai Redis dans Docker : Docker Desktop doit tourner).

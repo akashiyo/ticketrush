@@ -39,13 +39,28 @@ Réponse `201` :
 }
 ```
 
-| Cas                                           | Réponse                                                                                   |
-| --------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `moyenDePaiement.jeton` = `carte-refusee`     | `201`, `statut: "refuse"` avec un `motifRefus`                                            |
-| Tout autre jeton                              | `201`, `statut: "accepte"`                                                                |
-| Même `Idempotency-Key` et même demande        | Le **même** paiement, avec l'en-tête `Idempotent-Replayed: true` : jamais de double débit |
-| Même `Idempotency-Key`, demande différente    | `422`                                                                                     |
-| `Idempotency-Key` absente ou demande invalide | `400`                                                                                     |
+| Cas                                            | Réponse                                                                                   |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `moyenDePaiement.jeton` = `carte-refusee`      | `201`, `statut: "refuse"` avec un `motifRefus`                                            |
+| `moyenDePaiement.jeton` = `carte-lente`        | Réponse après `PAIEMENT_LENTEUR_MS` (5 s par défaut) : dépasse le délai de 2 s du Cœur    |
+| `moyenDePaiement.jeton` = `carte-indisponible` | `503` avec `Retry-After: 1`, **rien n'est enregistré** : le même appel peut être rejoué   |
+| Tout autre jeton                               | `201`, `statut: "accepte"`                                                                |
+| Même `Idempotency-Key` et même demande         | Le **même** paiement, avec l'en-tête `Idempotent-Replayed: true` : jamais de double débit |
+| Même `Idempotency-Key`, demande différente     | `422`                                                                                     |
+| `Idempotency-Key` absente ou demande invalide  | `400`                                                                                     |
+
+## Instabilité simulée (dette D-027, scénario D-1)
+
+Pour démontrer le délai, les nouvelles tentatives et le disjoncteur du Cœur sans arrêter le conteneur. Réglable sans reconstruire l'image (variables du Compose, `.env`) :
+
+| Variable                        | Effet                                                                         | Défaut |
+| ------------------------------- | ----------------------------------------------------------------------------- | ------ |
+| `PAIEMENT_TAUX_INDISPONIBILITE` | Part des appels (0 à 1) qui répondent `503`, sans rien enregistrer            | `0`    |
+| `PAIEMENT_TAUX_LENTEUR`         | Part des nouveaux paiements (0 à 1) qui répondent après `PAIEMENT_LENTEUR_MS` | `0`    |
+| `PAIEMENT_LATENCE_MS`           | Latence ajoutée à chaque réponse                                              | `0`    |
+| `PAIEMENT_LENTEUR_MS`           | Durée d'une réponse lente                                                     | `5000` |
+
+Un rejeu avec la même `Idempotency-Key` répond **sans** la lenteur : le paiement est déjà fait, seule la réponse s'était perdue. Exemple de démonstration : `PAIEMENT_TAUX_INDISPONIBILITE=0.5 docker compose up -d faux-paiement`, puis suivre les paiements et l'état du disjoncteur dans Grafana.
 
 ### `GET /paiements/{id}` — relire un paiement
 

@@ -1,0 +1,80 @@
+asyncapi: 3.0.0
+
+info:
+  title: TicketRush — événements publiés par la File d'attente
+  version: 0.1.0
+  description: |
+    Mesures publiées par la File d'attente (fournisseur : P2) sur Redpanda (ADR 006, 008, 019).
+    Consommateur : l'Analytique, pour afficher la longueur de la file dans le tableau de bord des
+    organisateurs (dette D-033). Toute modification est relue par P1 et vérifiée en CI (fonction
+    de fitness « compatibilité des contrats », ADR 021).
+
+    Règles :
+    - une mesure par vente configurée et par seconde, tant que la File tourne ;
+    - clé Kafka = `evenementId` ;
+    - ce sont des **jauges** : la plus récente remplace les précédentes, un doublon est sans effet ;
+    - aucune donnée personnelle ;
+    - évolution compatible uniquement : ajouter un champ optionnel ; jamais renommer ni supprimer.
+
+servers:
+  redpanda:
+    host: redpanda:9092
+    protocol: kafka
+    description: "Redpanda du Docker Compose (depuis la machine : localhost:19092)"
+
+channels:
+  fileAdmissions:
+    address: file.admissions
+    description: État de la file de chaque vente, chaque seconde. Producteur, la File d'attente.
+    messages:
+      FileMesuree:
+        $ref: "#/components/messages/FileMesuree"
+
+operations:
+  publierMesures:
+    action: send
+    channel:
+      $ref: "#/channels/fileAdmissions"
+    summary: "La File publie l'état de chaque vente (consommateur : Analytique)."
+    messages:
+      - $ref: "#/channels/fileAdmissions/messages/FileMesuree"
+
+components:
+  messages:
+    FileMesuree:
+      name: FileMesuree
+      title: État de la file d'une vente à un instant
+      payload:
+        type: object
+        required: [id, type, versionSchema, survenuLe, evenementId, donnees]
+        properties:
+          id:
+            type: string
+            format: uuid
+          type:
+            const: FileMesuree
+          versionSchema:
+            type: integer
+            const: 1
+          survenuLe:
+            type: string
+            format: date-time
+            description: Instant de la mesure ; le consommateur garde la plus récente.
+          evenementId:
+            type: string
+            format: uuid
+          donnees:
+            type: object
+            required: [enAttente, debitParSeconde, placesRestantes]
+            properties:
+              enAttente:
+                type: integer
+                minimum: 0
+                description: Acheteurs encore dans la file.
+              debitParSeconde:
+                type: integer
+                minimum: 1
+                description: Acheteurs admis par seconde (réglage de la vente).
+              placesRestantes:
+                type: [integer, "null"]
+                description: Stock restant suivi par la File (indicatif, ADR 003) ; null si la capacité est inconnue.

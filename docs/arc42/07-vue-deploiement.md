@@ -51,9 +51,9 @@ développement et le diagnostic.
 | `meilisearch`          | Moteur de recherche         | `getmeili/meilisearch:v1.15`        | 1 · 512 Mo              | 7700                     | volume `meilisearch-data` |
 | `observabilite`        | Collecteur + Observabilité  | `grafana/otel-lgtm:0.41.1`          | 2 · 2 Go                | **3000** (Grafana), 4317, 4318 | — (dette D-008)    |
 | `lecture-grafana-init` | — (tâche ponctuelle)        | `postgres:18-alpine`                | —                       | —                        | rôle PostgreSQL en lecture seule de Grafana |
-| _à venir_ `analytique` | Analytique                  | construite                          | —                       | —                        | — (agrégats dans Redis)  |
+| `analytique`           | Analytique                  | construite (`node:24-alpine`)       | 0,5 · 256 Mo            | 3004 (direct, dév.)      | — (agrégats dans Redis)  |
 
-**Total des limites** : 14 CPU et environ 8,4 Go de mémoire au maximum. Ce sont des plafonds, pas une
+**Total des limites** : 14,5 CPU et environ 8,7 Go de mémoire au maximum. Ce sont des plafonds, pas une
 réservation : ils rendent les mesures du test de charge reproductibles et laissent des ressources à
 k6 (ADR 022). Le test de charge se lance de préférence depuis une autre machine.
 
@@ -85,7 +85,7 @@ machine propre avant chaque jalon.
 | Scénario | Commande                          | Comportement attendu                                                    |
 | -------- | --------------------------------- | ----------------------------------------------------------------------- |
 | **D-1**  | `docker compose stop faux-paiement` | Le disjoncteur du Cœur s'ouvre ; la file et la réservation continuent |
-| **D-2**  | `docker compose stop analytique` (une fois le service livré) | La vente continue ; l'Analytique rattrape les événements au redémarrage |
+| **D-2**  | `docker compose stop analytique` | La vente continue ; l'Analytique rattrape les événements au redémarrage |
 | **O-1**  | —                                 | La trace d'une requête lente se retrouve dans Grafana (Tempo)           |
 
 Les services sans état (`file-attente`, `coeur`) peuvent être lancés en plusieurs instances derrière
@@ -159,6 +159,5 @@ Le code et les images sont **les mêmes** dans les deux environnements : seule l
   (ADR 006) ?
 - **Nombre d'instances** de Traefik, de Keycloak et du Cœur, et **maximum de l'HPA** de la File :
   à fixer après le premier test de charge complet (jalon 3).
-- **Analytique** : pas encore livrée ni présente dans le Compose.
 - **Bonus Kubernetes** (k3d + HPA, ADR 022) : s'il est réalisé, la vue `Deploiement-Production` sera
   complétée par un environnement `k3d` démontré.

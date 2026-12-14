@@ -1,0 +1,262 @@
+openapi: 3.1.0
+
+info:
+  title: TicketRush — analytique temps réel
+  version: 1.0.0
+  description: |
+    API du tableau de bord en direct des organisateurs (ADR 019). Fournisseur : P2. Consommateur :
+    l'application web (page « En direct » de l'espace organisateur). Toute modification est
+    vérifiée en CI (fonction de fitness « compatibilité des contrats », ADR 021).
+
+    Isolation (scénario S-3) : l'organisation est lue dans le jeton Keycloak (`organisation_id`).
+    Un événement d'une autre organisation répond 404, comme un événement inconnu.
+
+    Les chiffres sont **indicatifs** : ils viennent du traitement en flux des événements de vente.
+    Les ventes qui font foi restent dans le back-office (PostgreSQL, ADR 016).
+
+    Évolution compatible uniquement : ajouter une route, un champ de réponse ou un paramètre
+    optionnel. Jamais supprimer ni renommer, jamais rendre obligatoire ce qui ne l'était pas.
+
+servers:
+  - url: http://localhost:8000/api/analytique
+    description: Navigateurs, via Traefik (préfixe /api/analytique retiré)
+  - url: http://analytique:3000
+    description: Depuis les autres conteneurs du Compose
+
+security:
+  - jetonKeycloak: []
+
+paths:
+  /sante:
+    get:
+      operationId: sante
+      summary: Contrôle de santé du Compose
+      security: []
+      responses:
+        "200":
+          description: Service démarré
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [statut]
+                properties:
+                  statut:
+                    const: ok
+
+  /evenements:
+    get:
+      operationId: listerEvenements
+      summary: Événements de l'organisation de l'appelant pour lesquels l'Analytique a des données
+      description: Rôle organisateur-admin, organisateur-gestionnaire ou organisateur-lecteur.
+      responses:
+        "200":
+          description: Liste triée par date de début
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ResumeEvenement"
+        "401":
+          $ref: "#/components/responses/NonConnecte"
+        "403":
+          $ref: "#/components/responses/Interdit"
+
+  /evenements/{evenementId}:
+    get:
+      operationId: lireTableau
+      summary: Instantané du tableau de bord d'un événement
+      parameters:
+        - $ref: "#/components/parameters/EvenementId"
+      responses:
+        "200":
+          description: Tableau de bord
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TableauDeBord"
+        "400":
+          description: Identifiant qui n'est pas un UUID
+        "401":
+          $ref: "#/components/responses/NonConnecte"
+        "403":
+          $ref: "#/components/responses/Interdit"
+        "404":
+          $ref: "#/components/responses/Introuvable"
+
+  /evenements/{evenementId}/flux:
+    get:
+      operationId: suivreTableau
+      summary: Tableau de bord en direct (Server-Sent Events), un message par seconde
+      description: |
+        Flux `text/event-stream`. Chaque message a le type `tableau` et porte un `TableauDeBord`
+        en JSON dans `data`. Le jeton est envoyé dans l'en-tête `Authorization` (le client lit le
+        flux avec `fetch`, `EventSource` ne permettant pas d'en-tête). L'accès est contrôlé avant
+        l'ouverture du flux.
+      parameters:
+        - $ref: "#/components/parameters/EvenementId"
+      responses:
+        "200":
+          description: Flux ouvert
+          content:
+            text/event-stream:
+              schema:
+                type: string
+                description: "Messages « event: tableau » dont le champ data est un TableauDeBord en JSON."
+        "400":
+          description: Identifiant qui n'est pas un UUID
+        "401":
+          $ref: "#/components/responses/NonConnecte"
+        "403":
+          $ref: "#/components/responses/Interdit"
+        "404":
+          $ref: "#/components/responses/Introuvable"
+
+components:
+  securitySchemes:
+    jetonKeycloak:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Jeton d'accès Keycloak (ADR 010), audience ticketrush-api, attribut organisation_id.
+
+  parameters:
+    EvenementId:
+      name: evenementId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    NonConnecte:
+      description: Jeton absent, invalide ou expiré
+    Interdit:
+      description: Pas de rôle organisateur, ou compte rattaché à aucune organisation
+    Introuvable:
+      description: Événement inconnu, ou d'une autre organisation
+
+  schemas:
+    ResumeEvenement:
+      type: object
+      required: [evenementId, titre, debutLe]
+      properties:
+        evenementId:
+          type: string
+          format: uuid
+        titre:
+          type: [string, "null"]
+        debutLe:
+          type: [string, "null"]
+          format: date-time
+
+    PointCourbe:
+      type: object
+      required: [debut, ventes, blocages, expirations, chiffreAffairesCentimes]
+      properties:
+        debut:
+          type: string
+          format: date-time
+          description: Début de la fenêtre (une seconde ou une minute).
+        ventes:
+          type: integer
+        blocages:
+          type: integer
+        expirations:
+          type: integer
+        chiffreAffairesCentimes:
+          type: integer
+
+    TableauDeBord:
+      type: object
+      required:
+        [evenementId, titre, debutLe, genereLe, totaux, categories, parSeconde, parMinute, file]
+      properties:
+        evenementId:
+          type: string
+          format: uuid
+        titre:
+          type: [string, "null"]
+        debutLe:
+          type: [string, "null"]
+          format: date-time
+        genereLe:
+          type: string
+          format: date-time
+        totaux:
+          type: object
+          required:
+            [
+              ventes,
+              blocagesEnCours,
+              blocages,
+              expirations,
+              chiffreAffairesCentimes,
+              retardataires,
+              capacite,
+              tauxRemplissage,
+            ]
+          properties:
+            ventes:
+              type: integer
+            blocagesEnCours:
+              type: integer
+            blocages:
+              type: integer
+            expirations:
+              type: integer
+            chiffreAffairesCentimes:
+              type: integer
+            retardataires:
+              type: integer
+              description: Faits arrivés après la fin de leur fenêtre et des 10 s de grâce (ADR 019).
+            capacite:
+              type: [integer, "null"]
+            tauxRemplissage:
+              type: [number, "null"]
+              minimum: 0
+              maximum: 1
+        categories:
+          type: array
+          items:
+            type: object
+            required: [categorieId, libelle, capacite, ventes, tauxRemplissage]
+            properties:
+              categorieId:
+                type: string
+              libelle:
+                type: string
+              capacite:
+                type: [integer, "null"]
+              ventes:
+                type: integer
+              tauxRemplissage:
+                type: [number, "null"]
+        parSeconde:
+          type: array
+          description: Les 60 dernières secondes, de la plus ancienne à la plus récente.
+          items:
+            $ref: "#/components/schemas/PointCourbe"
+        parMinute:
+          type: array
+          description: Les 30 dernières minutes.
+          items:
+            $ref: "#/components/schemas/PointCourbe"
+        file:
+          description: Dernier état de la file d'attente publié par la File (FileMesuree, D-033) ; null si aucun.
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [enAttente, debitParSeconde, placesRestantes, mesureLe]
+              properties:
+                enAttente:
+                  type: integer
+                debitParSeconde:
+                  type: integer
+                placesRestantes:
+                  type: [integer, "null"]
+                mesureLe:
+                  type: string
+                  format: date-time

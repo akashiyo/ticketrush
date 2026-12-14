@@ -11,7 +11,7 @@
 // par le conteneur identite-de-test de docker-compose.charge.yml) et signe un jeton par acheteur,
 // au format des jetons Keycloak (sub, realm_access.roles, aud, iss). Valeurs de TEST uniquement :
 // ce fichier Compose n'est jamais utilisé hors du test de charge.
-import { generateKeyPairSync, sign } from "node:crypto";
+import { generateKeyPairSync, randomBytes, sign } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -64,4 +64,16 @@ writeFileSync(
     ),
   }),
 );
-console.log(`${nombre} jetons d'acheteur + 1 jeton d'organisateur écrits dans ${sortie}`);
+// Secrets fixes de la File pour le test (dette D-015) : une clé de signature des jetons
+// d'admission et un secret ALTCHA, partagés par toutes ses instances et stables d'un
+// redémarrage à l'autre. Montés comme secrets Docker par docker-compose.charge.yml.
+const cleFile = generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey;
+writeFileSync(
+  join(sortie, "file-cle-jetons.pem"),
+  cleFile.export({ type: "pkcs8", format: "pem" }),
+);
+writeFileSync(join(sortie, "file-altcha-secret"), randomBytes(32).toString("base64url"));
+
+console.log(
+  `${nombre} jetons d'acheteur + 1 jeton d'organisateur + secrets de la File écrits dans ${sortie}`,
+);

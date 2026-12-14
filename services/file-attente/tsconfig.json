@@ -7,6 +7,7 @@
     // La vérification des types (étape « typecheck » de la CI) passe avant le build :
     // le paquet d'observabilité est lu depuis ses sources, sans attendre son dist/.
     "paths": {
+      "@ticketrush/contrats": ["../../packages/contrats/src/index.ts"],
       "@ticketrush/observabilite": ["../../packages/observabilite/src/index.ts"]
     }
   },

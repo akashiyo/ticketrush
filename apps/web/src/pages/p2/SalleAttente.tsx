@@ -117,6 +117,12 @@ function EtatAttente({ etat, enCoursEntree }: { etat?: EtatFile; enCoursEntree: 
   const avantOuverture = ouverture > new Date();
   return (
     <div role="status" aria-live="polite">
+      {etat.venteComplete && (
+        <p role="alert">
+          Toutes les places sont réservées pour l'instant. Gardez votre place : des réservations non
+          payées expirent, et les admissions reprennent alors dans l'ordre de la file.
+        </p>
+      )}
       {avantOuverture && (
         <p>
           La vente ouvre à <strong>{ouverture.toLocaleTimeString("fr-FR")}</strong>. L'ordre de
