@@ -50,6 +50,8 @@ export type EtatAcheteur =
       attenteEstimeeSec: number;
       prochainAppelDansSec: number;
       ouvertureLe: string;
+      /** Plus de place libre pour l'instant : les admissions sont suspendues. */
+      venteComplete: boolean;
     }
   | { statut: "admis"; jetonAcces: string; expireLe: string }
   | { statut: "absent" };

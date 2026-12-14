@@ -1,4 +1,6 @@
-import { TOPIC_CATALOGUE, TOPIC_VENTES } from "@ticketrush/contrats";
+import { randomUUID } from "node:crypto";
+
+import { TOPIC_CATALOGUE, TOPIC_FILE, TOPIC_VENTES } from "@ticketrush/contrats";
 import type { Redis } from "ioredis";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -102,6 +104,30 @@ describe("Analytique, avec Redis", () => {
       "ignore",
     );
     expect((await vente({ type: "BilletEmis" })).statut).toBe("ignore");
+  });
+
+  it("garde la mesure de la file la plus récente et l'affiche au tableau de bord (D-031)", async () => {
+    await catalogue(evenementPublie({ evenementId: EVT }));
+    const mesure = (enAttente: number, decalageMs: number) =>
+      analytique.traiter(
+        TOPIC_FILE,
+        JSON.stringify({
+          id: randomUUID(),
+          type: "FileMesuree",
+          versionSchema: 1,
+          survenuLe: new Date(maintenant + decalageMs).toISOString(),
+          evenementId: EVT,
+          donnees: { enAttente, debitParSeconde: 50, placesRestantes: 1_200 },
+        }),
+      );
+    expect((await mesure(8_000, 0)).statut).toBe("jauge");
+    await mesure(9_000, -5_000); // plus ancienne : ignorée
+    const resultat = await analytique.tableau(EVT, ORGA_A);
+    expect(resultat.acces === "autorise" && resultat.tableau.file).toMatchObject({
+      enAttente: 8_000,
+      debitParSeconde: 50,
+      placesRestantes: 1_200,
+    });
   });
 
   it("mesure la fraîcheur : délai entre le fait et sa prise en compte (P-4)", async () => {

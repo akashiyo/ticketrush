@@ -2,7 +2,7 @@ import type { Redis } from "ioredis";
 
 import type { Compteurs, Fenetre, MiseAJourVente } from "../domaine/agregats.js";
 import type { DepotAgregats } from "../domaine/ports.js";
-import type { DonneesEvenement, InfoEvenement } from "../domaine/tableau-de-bord.js";
+import type { DonneesEvenement, EtatFile, InfoEvenement } from "../domaine/tableau-de-bord.js";
 
 /**
  * Agrégats de l'Analytique dans Redis (ADR 019). Ce sont des données **recalculables** (les faits
@@ -29,6 +29,7 @@ const cle = {
   seconde: (evenement: string, debut: number) => `analytique:evenement:${evenement}:s:${debut}`,
   minute: (evenement: string, debut: number) => `analytique:evenement:${evenement}:m:${debut}`,
   organisation: (organisation: string) => `analytique:organisation:${organisation}:evenements`,
+  file: (evenement: string) => `analytique:evenement:${evenement}:file`,
 };
 
 /**
@@ -74,6 +75,18 @@ redis.call('EXPIRE', KEYS[2], ARGV[7])
 return 1
 `;
 
+/**
+ * Garde la mesure de la file la plus récente (jauge, D-031) : une mesure rejouée ou arrivée en
+ * retard n'écrase pas une plus récente. KEYS : file · ARGV : instant (ms), JSON, durée
+ */
+const SCRIPT_FILE = `
+local connue = tonumber(redis.call('HGET', KEYS[1], 'instant') or '0')
+if tonumber(ARGV[1]) <= connue then return 0 end
+redis.call('HSET', KEYS[1], 'instant', ARGV[1], 'etat', ARGV[2])
+redis.call('EXPIRE', KEYS[1], ARGV[3])
+return 1
+`;
+
 type Script = (...args: (string | number)[]) => Promise<number>;
 
 function nombres(brut: Record<string, string>): Compteurs {
@@ -83,14 +96,17 @@ function nombres(brut: Record<string, string>): Compteurs {
 export class DepotAgregatsRedis implements DepotAgregats {
   private readonly vente: Script;
   private readonly evenement: Script;
+  private readonly mesureFile: Script;
 
   constructor(private readonly redis: Redis) {
     // defineCommand envoie le script une fois, puis l'appelle par son empreinte (EVALSHA).
     redis.defineCommand("analytiqueVente", { numberOfKeys: 6, lua: SCRIPT_VENTE });
     redis.defineCommand("analytiqueEvenement", { numberOfKeys: 2, lua: SCRIPT_EVENEMENT });
+    redis.defineCommand("analytiqueFile", { numberOfKeys: 1, lua: SCRIPT_FILE });
     const commandes = redis as unknown as Record<string, Script>;
     this.vente = commandes.analytiqueVente!.bind(redis);
     this.evenement = commandes.analytiqueEvenement!.bind(redis);
+    this.mesureFile = commandes.analytiqueFile!.bind(redis);
   }
 
   async appliquerVente(maj: MiseAJourVente): Promise<boolean> {
@@ -134,6 +150,18 @@ export class DepotAgregatsRedis implements DepotAgregats {
     return resultat === 1;
   }
 
+  async enregistrerMesureFile(evenementId: string, etat: EtatFile): Promise<boolean> {
+    const instant = Date.parse(etat.mesureLe);
+    return (
+      (await this.mesureFile(
+        cle.file(evenementId),
+        instant,
+        JSON.stringify(etat),
+        DUREE.minute,
+      )) === 1
+    );
+  }
+
   async lireInfo(evenementId: string): Promise<InfoEvenement | null> {
     const brut = await this.redis.hgetall(cle.info(evenementId));
     if (!brut.organisationId) return null;
@@ -164,8 +192,10 @@ export class DepotAgregatsRedis implements DepotAgregats {
     const [cumul = {}, ...reste] = valeurs;
     const fenetre = (debut: number, i: number): Fenetre => ({ debut, compteurs: reste[i] ?? {} });
     const n = fenetres.secondes.length;
+    const etatFile = await this.redis.hget(cle.file(evenementId), "etat");
     return {
       info: await this.lireInfo(evenementId),
+      file: etatFile ? (JSON.parse(etatFile) as EtatFile) : null,
       cumul,
       secondes: fenetres.secondes.map((d, i) => fenetre(d, i)),
       minutes: fenetres.minutes.map((d, i) => fenetre(d, n + i)),

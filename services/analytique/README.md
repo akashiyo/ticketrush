@@ -5,19 +5,20 @@ Service NestJS du module **Analytique temps réel et fiabilité** (niveau 3). Il
 - **Adresse publique, via Traefik : `http://localhost:8000/api/analytique`**. C'est celle qu'utilise l'application web (page `/organisateur/direct`).
 - Accès direct, pour le développement uniquement : `http://localhost:3004` · depuis un conteneur : `http://analytique:3000`
 - Contrat : [`packages/contrats/openapi/analytique.yaml`](../../packages/contrats/openapi/analytique.yaml). Un test vérifie qu'il décrit exactement les routes du code.
-- Entrées : topics `reservation.ventes` et `catalogue.evenements` ([contrat AsyncAPI du Cœur](../../packages/contrats/asyncapi/evenements-coeur.yaml)), groupe de consommateurs `ticketrush-analytique`.
+- Entrées : topics `reservation.ventes` et `catalogue.evenements` ([contrat AsyncAPI du Cœur](../../packages/contrats/asyncapi/evenements-coeur.yaml)), et `file.admissions` ([contrat de la File](../../packages/contrats/asyncapi/evenements-file.yaml)), groupe de consommateurs `ticketrush-analytique`.
 
 ## Règles
 
-| Règle                            | Comment                                                                                                                                                                                                                           |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Exactement une fois**          | Un script Lua exécuté dans Redis fait, en une seule opération : « si l'identifiant du message est inconnu, l'enregistrer **et** mettre à jour les agrégats ; sinon ne rien faire ». Un doublon de l'Outbox ou un rejeu est ignoré |
-| **Position validée après Redis** | KafkaJS ne valide la position qu'une fois le message traité. Une erreur Redis relance le message, sans en sauter aucun                                                                                                            |
-| **Reprise après panne (D-2)**    | Arrêtée, l'Analytique ne touche pas la vente. Au redémarrage, elle relit depuis sa dernière position validée                                                                                                                      |
-| **Fenêtres de temps**            | Fenêtres fixes d'une seconde et d'une minute, horodatées par `survenuLe`. Un fait arrivé plus de 10 s après la fin de sa fenêtre est ajouté au cumul seulement, et compté comme **retardataire**                                  |
-| **Isolation (S-3)**              | L'organisation est lue dans le jeton (`organisation_id`). Un événement d'une autre organisation répond **404**, comme un événement inconnu                                                                                        |
-| **Versions d'événement**         | `EvenementPublie` / `EvenementModifie` ne remplacent l'état connu que si `versionEvenement` est plus récente                                                                                                                      |
-| **Message illisible**            | Ignoré et journalisé : il ne bloque pas la partition                                                                                                                                                                              |
+| Règle                            | Comment                                                                                                                                                                                                                                                             |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Exactement une fois**          | Un script Lua exécuté dans Redis fait, en une seule opération : « si l'identifiant du message est inconnu, l'enregistrer **et** mettre à jour les agrégats ; sinon ne rien faire ». Un doublon de l'Outbox ou un rejeu est ignoré                                   |
+| **Position validée après Redis** | KafkaJS ne valide la position qu'une fois le message traité. Une erreur Redis relance le message, sans en sauter aucun                                                                                                                                              |
+| **Reprise après panne (D-2)**    | Arrêtée, l'Analytique ne touche pas la vente. Au redémarrage, elle relit depuis sa dernière position validée                                                                                                                                                        |
+| **Fenêtres de temps**            | Fenêtres fixes d'une seconde et d'une minute, horodatées par `survenuLe`. Un fait arrivé plus de 10 s après la fin de sa fenêtre est ajouté au cumul seulement, et compté comme **retardataire**                                                                    |
+| **Isolation (S-3)**              | L'organisation est lue dans le jeton (`organisation_id`). Un événement d'une autre organisation répond **404**, comme un événement inconnu                                                                                                                          |
+| **Versions d'événement**         | `EvenementPublie` / `EvenementModifie` ne remplacent l'état connu que si `versionEvenement` est plus récente                                                                                                                                                        |
+| **Longueur de la file**          | `FileMesuree` est une **jauge** : la mesure la plus récente (`survenuLe`) remplace les autres ; une mesure plus ancienne ou rejouée est ignorée. Affichée dans le tableau de bord (acheteurs en attente, admissions par seconde), `null` si la File n'a rien publié |
+| **Message illisible**            | Ignoré et journalisé : il ne bloque pas la partition                                                                                                                                                                                                                |
 
 ## Stockage (Redis, données recalculables)
 
@@ -28,6 +29,7 @@ Service NestJS du module **Analytique temps réel et fiabilité** (niveau 3). Il
 | `analytique:evenement:{id}:cumul`              | compteurs cumulés                        | 30 jours     |
 | `analytique:evenement:{id}:s:{début}` / `:m:…` | fenêtres d'une seconde / d'une minute    | 2 h / 2 j    |
 | `analytique:organisation:{id}:evenements`      | événements de l'organisation             | 30 jours     |
+| `analytique:evenement:{id}:file`               | dernière mesure de la file               | 2 jours      |
 
 ## API
 
@@ -50,7 +52,6 @@ Le navigateur lit le flux avec `fetch` et non `EventSource`, qui ne permet pas d
 ## Limites
 
 - Une seule instance (ADR 019, dette D-005).
-- La longueur de la file n'est pas encore affichée : la File ne publie pas `file.admissions` (dette D-031).
 - Chiffres indicatifs : les ventes qui font foi sont dans le back-office (PostgreSQL, ADR 016).
 
 ## Développement

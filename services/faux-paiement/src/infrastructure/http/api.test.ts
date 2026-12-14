@@ -7,7 +7,7 @@ import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { AppModule } from "../../app.module.js";
-import { JETON_CARTE_REFUSEE } from "../../domaine/paiement.js";
+import { JETON_CARTE_REFUSEE, JETON_PRESTATAIRE_INDISPONIBLE } from "../../domaine/paiement.js";
 import { creerVerificateur, VERIFICATEUR_JETON } from "./jeton-service.guard.js";
 
 const EMETTEUR = "http://keycloak-test/realms/ticketrush";
@@ -127,6 +127,16 @@ describe("Faux prestataire de paiement — API", () => {
       .send(demande(JETON_CARTE_REFUSEE))
       .expect(201);
     expect(reponse.body.statut).toBe("refuse");
+  });
+
+  it("répond 503 avec Retry-After quand le prestataire est indisponible (D-027)", async () => {
+    const reponse = await request(app.getHttpServer())
+      .post("/paiements")
+      .auth(await signer(), { type: "bearer" })
+      .set("Idempotency-Key", "cle-indisponible")
+      .send(demande(JETON_PRESTATAIRE_INDISPONIBLE))
+      .expect(503);
+    expect(reponse.headers["retry-after"]).toBe("1");
   });
 
   it("rejoue la même réponse pour la même clé, sans créer de second paiement", async () => {

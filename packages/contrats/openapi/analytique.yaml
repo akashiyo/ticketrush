@@ -171,7 +171,8 @@ components:
 
     TableauDeBord:
       type: object
-      required: [evenementId, titre, debutLe, genereLe, totaux, categories, parSeconde, parMinute]
+      required:
+        [evenementId, titre, debutLe, genereLe, totaux, categories, parSeconde, parMinute, file]
       properties:
         evenementId:
           type: string
@@ -243,3 +244,19 @@ components:
           description: Les 30 dernières minutes.
           items:
             $ref: "#/components/schemas/PointCourbe"
+        file:
+          description: Dernier état de la file d'attente publié par la File (FileMesuree, D-031) ; null si aucun.
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [enAttente, debitParSeconde, placesRestantes, mesureLe]
+              properties:
+                enAttente:
+                  type: integer
+                debitParSeconde:
+                  type: integer
+                placesRestantes:
+                  type: [integer, "null"]
+                mesureLe:
+                  type: string
+                  format: date-time

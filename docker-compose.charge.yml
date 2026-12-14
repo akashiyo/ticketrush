@@ -28,8 +28,33 @@ services:
       AUTH_JWKS_URL: http://identite-de-test/jwks.json
       # k6 ne résout pas les défis ALTCHA (dette D-010).
       ALTCHA_ACTIF: "false"
+      # Secrets fixes (D-015) : les jetons d'admission restent valides si la File redémarre
+      # pendant le test (scénario de résilience), et plusieurs instances peuvent tourner.
+      JETON_CLE_PRIVEE_PEM_FICHIER: /run/secrets/file-cle-jetons
+      ALTCHA_SECRET_FICHIER: /run/secrets/file-altcha-secret
+    secrets:
+      - file-cle-jetons
+      - file-altcha-secret
+    # Limites de débit de Traefik relevées (D-024) : elles sont comptées par adresse IP, et k6
+    # lancé d'une seule machine serait bloqué. Le test passe alors par Traefik, comme les
+    # acheteurs, et son trafic compte dans les SLO (docs/exploitation/slo.md).
+    labels:
+      traefik.http.middlewares.file-debit.ratelimit.average: "100000"
+      traefik.http.middlewares.file-debit.ratelimit.burst: "100000"
+      traefik.http.middlewares.file-debit-entree.ratelimit.average: "100000"
+      traefik.http.middlewares.file-debit-entree.ratelimit.burst: "100000"
 
   coeur:
     environment:
       AUTH_EMETTEUR: http://identite-de-test/charge
       AUTH_JWKS_URL: http://identite-de-test/jwks.json
+    labels:
+      traefik.http.middlewares.coeur-debit.ratelimit.average: "100000"
+      traefik.http.middlewares.coeur-debit.ratelimit.burst: "100000"
+
+# Écrits par tests/charge/identite-de-test/generer.mjs (dossier ignoré par git).
+secrets:
+  file-cle-jetons:
+    file: ./tests/charge/identite-de-test/sortie/file-cle-jetons.pem
+  file-altcha-secret:
+    file: ./tests/charge/identite-de-test/sortie/file-altcha-secret

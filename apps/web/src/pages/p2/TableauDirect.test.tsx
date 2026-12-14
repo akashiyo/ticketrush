@@ -35,6 +35,12 @@ const TABLEAU: TableauDeBord = {
   ],
   parSeconde: [],
   parMinute: [],
+  file: {
+    enAttente: 8_400,
+    debitParSeconde: 50,
+    placesRestantes: 3_710,
+    mesureLe: "2026-12-09T10:00:00.000Z",
+  },
 };
 
 beforeAll(() => {
@@ -97,6 +103,7 @@ describe("Tableau de bord en direct", () => {
     expect(screen.getByText(/En direct/)).toBeInTheDocument();
     expect(screen.getByText(/1\s250 \/ 5\s000/)).toBeInTheDocument();
     expect(screen.getByText("25 %")).toBeInTheDocument();
+    expect(screen.getByText(/8\s400/)).toBeInTheDocument();
     expect(screen.getByRole("rowheader", { name: "Fosse" })).toBeInTheDocument();
     expect(await screen.findByRole("link", { name: "Concert de démonstration" })).toHaveAttribute(
       "aria-current",

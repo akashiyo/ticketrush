@@ -44,6 +44,13 @@ export interface TableauDeBord {
   }[];
   parSeconde: PointCourbe[];
   parMinute: PointCourbe[];
+  /** Dernier état de la file d'attente (null si la File n'a rien publié). */
+  file: {
+    enAttente: number;
+    debitParSeconde: number;
+    placesRestantes: number | null;
+    mesureLe: string;
+  } | null;
 }
 
 export type EtatFlux = "connexion" | "direct" | "reconnexion" | "introuvable" | "interdit";

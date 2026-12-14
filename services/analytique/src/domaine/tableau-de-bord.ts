@@ -17,6 +17,16 @@ export interface DonneesEvenement {
   cumul: Compteurs;
   secondes: Fenetre[];
   minutes: Fenetre[];
+  /** Dernière mesure de la file reçue (FileMesuree, D-031), ou null. */
+  file?: EtatFile | null;
+}
+
+/** État de la file d'attente d'une vente, publié chaque seconde par la File. */
+export interface EtatFile {
+  enAttente: number;
+  debitParSeconde: number;
+  placesRestantes: number | null;
+  mesureLe: string;
 }
 
 export interface PointCourbe {
@@ -57,6 +67,8 @@ export interface TableauDeBord {
   parSeconde: PointCourbe[];
   /** Les 30 dernières minutes. */
   parMinute: PointCourbe[];
+  /** Longueur de la file et débit d'admission ; null si la File n'a rien publié. */
+  file: EtatFile | null;
 }
 
 /** Résultat du contrôle d'accès d'un organisateur à un événement. */
@@ -133,5 +145,6 @@ export function construireTableau(
     categories,
     parSeconde: donnees.secondes.map(point),
     parMinute: donnees.minutes.map(point),
+    file: donnees.file ?? null,
   };
 }

@@ -5,7 +5,8 @@
 // interroge sa position à l'intervalle fixé par le serveur (ADR 009) jusqu'à son admission.
 // ALTCHA est désactivé par docker-compose.charge.yml (dette D-010).
 //
-// Variables : BASE_FILE (accès direct à la File, voir README), DEBIT (acheteurs admis par
+// Variables : BASE_FILE (accès direct à la File par défaut ; http://localhost:8000/api/file pour
+// passer par Traefik, voir README), DEBIT (acheteurs admis par
 // seconde, 200 par défaut, ADR 008), ATTENTE_MAX_SEC (abandon au-delà, 600 par défaut).
 
 /* global __ENV, open */

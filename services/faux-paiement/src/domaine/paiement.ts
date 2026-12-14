@@ -39,3 +39,58 @@ export function deciderPaiement(demande: DemandePaiement): {
   }
   return { statut: "accepte", motifRefus: null };
 }
+
+/**
+ * Instabilité simulée du prestataire (dette D-027, scénario D-1) : un vrai prestataire est
+ * parfois lent ou indisponible. Le Cœur doit le supporter : délai de 2 s, nouvelles tentatives
+ * avec la même clé d'idempotence, disjoncteur (ADR 005).
+ */
+
+/** Jeton de test : le prestataire répond, mais après le délai du Cœur (délai dépassé). */
+export const JETON_PRESTATAIRE_LENT = "carte-lente";
+/** Jeton de test : le prestataire répond 503, sans rien enregistrer. */
+export const JETON_PRESTATAIRE_INDISPONIBLE = "carte-indisponible";
+
+export interface Instabilite {
+  /** Part des demandes (0 à 1) qui reçoivent un 503. */
+  tauxIndisponibilite: number;
+  /** Part des demandes (0 à 1) servies avec `lenteurMs` de retard. */
+  tauxLenteur: number;
+  /** Retard ajouté à toute réponse, en millisecondes. */
+  latenceMs: number;
+  /** Retard d'une réponse lente : au-delà du délai du Cœur (2 s). */
+  lenteurMs: number;
+}
+
+/** Prestataire stable : aucun délai, aucune erreur. */
+export const STABLE: Instabilite = {
+  tauxIndisponibilite: 0,
+  tauxLenteur: 0,
+  latenceMs: 0,
+  lenteurMs: 5_000,
+};
+
+export type Comportement =
+  { type: "repondre"; delaiMs: number; lent: boolean } | { type: "indisponible" };
+
+/**
+ * Décide comment le prestataire se comporte pour une demande. Les jetons de test rendent le
+ * comportement reproductible (tests, démo) ; les taux le rendent aléatoire (test de charge).
+ * `tirage` renvoie un nombre dans [0, 1[.
+ */
+export function choisirComportement(
+  demande: DemandePaiement,
+  instabilite: Instabilite,
+  tirage: () => number,
+): Comportement {
+  const jeton = demande.moyenDePaiement.jeton;
+  if (jeton === JETON_PRESTATAIRE_INDISPONIBLE || tirage() < instabilite.tauxIndisponibilite) {
+    return { type: "indisponible" };
+  }
+  const lent = jeton === JETON_PRESTATAIRE_LENT || tirage() < instabilite.tauxLenteur;
+  return {
+    type: "repondre",
+    delaiMs: instabilite.latenceMs + (lent ? instabilite.lenteurMs : 0),
+    lent,
+  };
+}

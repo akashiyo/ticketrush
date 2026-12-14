@@ -11,9 +11,37 @@ import type { Admission, DepotFile } from "../domaine/ports.js";
  * - `vente:{evenement}`          hash : ouverture et débit d'admission
  * - `ventes`                     set des ventes configurées
  * - `verrou:{nom}`               verrou de courte durée du worker d'admission
+ * - `stock:{evenement}`          hash : capacité, sa version, variation cumulée (stock restant)
+ * - `stock:vu:{message}`         faits de vente déjà appliqués au stock (7 jours)
  */
+
+/** Applique une variation une seule fois, en une opération atomique (idempotence, ADR 007). */
+const SCRIPT_VARIATION = `
+if not redis.call('SET', KEYS[1], '1', 'NX', 'EX', 604800) then return 0 end
+redis.call('HINCRBY', KEYS[2], 'variation', ARGV[1])
+return 1
+`;
+
+/** Remplace la capacité seulement si la version de l'événement est plus récente (ADR 014). */
+const SCRIPT_CAPACITE = `
+local connue = tonumber(redis.call('HGET', KEYS[1], 'version') or '0')
+if tonumber(ARGV[2]) <= connue then return 0 end
+redis.call('HSET', KEYS[1], 'capacite', ARGV[1], 'version', ARGV[2])
+return 1
+`;
+
+type Script = (...args: (string | number)[]) => Promise<number>;
 export class DepotFileRedis implements DepotFile {
-  constructor(private readonly redis: Redis) {}
+  private readonly variation: Script;
+  private readonly capacite: Script;
+
+  constructor(private readonly redis: Redis) {
+    redis.defineCommand("fileVariationStock", { numberOfKeys: 2, lua: SCRIPT_VARIATION });
+    redis.defineCommand("fileCapacite", { numberOfKeys: 1, lua: SCRIPT_CAPACITE });
+    const commandes = redis as unknown as Record<string, Script>;
+    this.variation = commandes.fileVariationStock!.bind(redis);
+    this.capacite = commandes.fileCapacite!.bind(redis);
+  }
 
   async configurerVente(vente: Vente): Promise<void> {
     await this.redis
@@ -80,6 +108,32 @@ export class DepotFileRedis implements DepotFile {
   async lireAdmission(evenementId: string, acheteurId: string): Promise<Admission | null> {
     const brut = await this.redis.get(`admis:${evenementId}:${acheteurId}`);
     return brut ? (JSON.parse(brut) as Admission) : null;
+  }
+
+  async appliquerVariationStock(
+    messageId: string,
+    evenementId: string,
+    variation: number,
+  ): Promise<boolean> {
+    return (await this.variation(`stock:vu:${messageId}`, `stock:${evenementId}`, variation)) === 1;
+  }
+
+  async enregistrerCapacite(
+    evenementId: string,
+    capacite: number,
+    version: number,
+  ): Promise<boolean> {
+    return (await this.capacite(`stock:${evenementId}`, capacite, version)) === 1;
+  }
+
+  async stockRestant(evenementId: string): Promise<number | null> {
+    const [capacite, variation] = await this.redis.hmget(
+      `stock:${evenementId}`,
+      "capacite",
+      "variation",
+    );
+    if (capacite === null) return null;
+    return Number(capacite) + Number(variation ?? 0);
   }
 
   async prendreVerrou(nom: string, dureeMs: number): Promise<boolean> {

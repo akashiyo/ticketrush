@@ -13,7 +13,10 @@
  */
 
 /** Version des contrats. À incrémenter à chaque changement, compatible ou non. */
-export const VERSION_CONTRATS = "0.2.0";
+export const VERSION_CONTRATS = "0.3.0";
 
 // Événements publiés par le Cœur (P1) — source de vérité : asyncapi/evenements-coeur.yaml
 export * from "./evenements-coeur.js";
+
+// Événements publiés par la File d'attente (P2) — source de vérité : asyncapi/evenements-file.yaml
+export * from "./evenements-file.js";

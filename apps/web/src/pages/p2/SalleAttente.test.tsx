@@ -89,6 +89,12 @@ describe("Salle d'attente", () => {
     expect(screen.getByText(/tiré au sort/)).toBeInTheDocument();
   });
 
+  it("prévient quand la vente est complète, sans faire perdre sa place", async () => {
+    afficher({ consulter: vi.fn(async () => ({ ...enAttente(40), venteComplete: true })) });
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Toutes les places sont réservées/);
+    expect(screen.getByText("40")).toBeInTheDocument();
+  });
+
   it("une fois admis, range le jeton d'accès et passe à la réservation", async () => {
     const admis: EtatFile = {
       statut: "admis",

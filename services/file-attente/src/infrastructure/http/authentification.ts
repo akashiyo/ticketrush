@@ -4,14 +4,18 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  Logger,
   mixin,
   type Type,
   UnauthorizedException,
 } from "@nestjs/common";
 import type { Request } from "express";
-import { createRemoteJWKSet, type JWTPayload, jwtVerify, type JWTVerifyGetKey } from "jose";
+import { type JWTPayload, jwtVerify, type JWTVerifyGetKey } from "jose";
 
 import type { Config } from "../config.js";
+import { creerClesResilientes } from "./cles-resilientes.js";
+
+const journalCles = new Logger("ClesKeycloak");
 
 /** Contenu utile d'un jeton Keycloak vérifié (ADR 010). */
 export interface Utilisateur {
@@ -33,10 +37,17 @@ export function creerVerificateur(
 
 /** Vérification locale avec les clés publiques de Keycloak, mises en cache (ADR 010). */
 export function creerVerificateurKeycloak(config: Config): VerificateurJeton {
-  return creerVerificateur(createRemoteJWKSet(new URL(config.authJwksUrl)), {
-    emetteur: config.authEmetteur,
-    audience: config.authAudience,
-  });
+  return creerVerificateur(
+    // Les dernières clés connues restent utilisables si Keycloak tombe (D-029, scénario D-4).
+    creerClesResilientes(new URL(config.authJwksUrl), {
+      surEchec: (erreur) =>
+        journalCles.warn(`clés Keycloak non rechargées, anciennes gardées : ${erreur.message}`),
+    }),
+    {
+      emetteur: config.authEmetteur,
+      audience: config.authAudience,
+    },
+  );
 }
 
 export type RequeteAuthentifiee = Request & { utilisateur: Utilisateur };

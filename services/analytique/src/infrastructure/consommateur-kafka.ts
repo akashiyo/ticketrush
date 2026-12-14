@@ -5,7 +5,7 @@ import {
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
 } from "@nestjs/common";
-import { TOPIC_CATALOGUE, TOPIC_VENTES } from "@ticketrush/contrats";
+import { TOPIC_CATALOGUE, TOPIC_FILE, TOPIC_VENTES } from "@ticketrush/contrats";
 import { type Consumer, Kafka, logLevel } from "kafkajs";
 
 import { Analytique } from "../application/analytique.js";
@@ -57,7 +57,7 @@ export class ConsommateurVentes implements OnApplicationBootstrap, OnApplication
     try {
       await this.consommateur.connect();
       await this.consommateur.subscribe({
-        topics: [TOPIC_VENTES, TOPIC_CATALOGUE],
+        topics: [TOPIC_VENTES, TOPIC_CATALOGUE, TOPIC_FILE],
         fromBeginning: true,
       });
       await this.consommateur.run({
@@ -69,7 +69,7 @@ export class ConsommateurVentes implements OnApplicationBootstrap, OnApplication
           }
         },
       });
-      this.journal.log(`abonné à ${TOPIC_VENTES} et ${TOPIC_CATALOGUE}`);
+      this.journal.log(`abonné à ${TOPIC_VENTES}, ${TOPIC_CATALOGUE} et ${TOPIC_FILE}`);
     } catch (erreur) {
       this.journal.warn(`broker injoignable, nouvel essai dans 5 s : ${(erreur as Error).message}`);
       await this.consommateur.disconnect().catch(() => undefined);

@@ -4,12 +4,16 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  Logger,
   UnauthorizedException,
 } from "@nestjs/common";
 import type { Request } from "express";
-import { createRemoteJWKSet, type JWTPayload, jwtVerify, type JWTVerifyGetKey } from "jose";
+import { type JWTPayload, jwtVerify, type JWTVerifyGetKey } from "jose";
 
 import type { Config } from "../config.js";
+import { creerClesResilientes } from "./cles-resilientes.js";
+
+const journalCles = new Logger("ClesKeycloak");
 
 /**
  * Authentification des organisateurs par leur jeton Keycloak (ADR 010), vérifié localement avec
@@ -43,10 +47,17 @@ export function creerVerificateur(
 }
 
 export function creerVerificateurKeycloak(config: Config): VerificateurJeton {
-  return creerVerificateur(createRemoteJWKSet(new URL(config.authJwksUrl)), {
-    emetteur: config.authEmetteur,
-    audience: config.authAudience,
-  });
+  return creerVerificateur(
+    // Les dernières clés connues restent utilisables si Keycloak tombe (D-029, scénario D-4).
+    creerClesResilientes(new URL(config.authJwksUrl), {
+      surEchec: (erreur) =>
+        journalCles.warn(`clés Keycloak non rechargées, anciennes gardées : ${erreur.message}`),
+    }),
+    {
+      emetteur: config.authEmetteur,
+      audience: config.authAudience,
+    },
+  );
 }
 
 export type RequeteOrganisateur = Request & { organisateur: Organisateur };

@@ -7,6 +7,7 @@ import {
   HttpCode,
   Inject,
   NotFoundException,
+  ServiceUnavailableException,
   Param,
   Post,
   Res,
@@ -63,6 +64,11 @@ export class PaiementsController {
     demandesPaiement.add(1, {
       resultat: resultat.type === "cree" ? resultat.paiement.statut : resultat.type,
     });
+    if (resultat.type === "indisponible") {
+      // Instabilité simulée (D-027) : le Cœur réessaie avec la même clé, puis son disjoncteur s'ouvre.
+      reponse.setHeader("Retry-After", "1");
+      throw new ServiceUnavailableException("Prestataire de paiement indisponible (simulation)");
+    }
     if (resultat.type === "conflit") {
       throw new UnprocessableEntityException(
         "Cette clé d'idempotence a déjà servi pour une demande différente",

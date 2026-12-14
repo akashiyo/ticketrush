@@ -141,6 +141,14 @@ function Indicateurs({ tableau }: { tableau: TableauDeBord }) {
           <dd>{totaux.blocagesEnCours.toLocaleString("fr-FR")}</dd>
         </div>
         <div>
+          <dt>Acheteurs en attente</dt>
+          <dd>{tableau.file ? tableau.file.enAttente.toLocaleString("fr-FR") : "—"}</dd>
+        </div>
+        <div>
+          <dt>Admissions par seconde</dt>
+          <dd>{tableau.file ? tableau.file.debitParSeconde.toLocaleString("fr-FR") : "—"}</dd>
+        </div>
+        <div>
           <dt>Blocages expirés</dt>
           <dd>{totaux.expirations.toLocaleString("fr-FR")}</dd>
         </div>

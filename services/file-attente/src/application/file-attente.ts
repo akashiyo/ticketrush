@@ -6,6 +6,16 @@ import {
   type Vente,
 } from "../domaine/file.js";
 import type { DepotFile, Horloge, SignataireJeton } from "../domaine/ports.js";
+import { admissionsPermises } from "../domaine/stock.js";
+
+/** État d'une vente dans la File, à un instant. */
+export interface MesureFile {
+  evenementId: string;
+  enAttente: number;
+  debitParSeconde: number;
+  /** Null tant que la capacité de la vente est inconnue. */
+  placesRestantes: number | null;
+}
 
 export class VenteInconnueErreur extends Error {
   constructor(evenementId: string) {
@@ -60,9 +70,15 @@ export class FileAttente {
     for (const evenementId of await this.depot.ventesConfigurees()) {
       const vente = await this.depot.lireVente(evenementId);
       if (!vente || maintenant < vente.ouvertureLe) continue;
+      // Vente complète : plus d'admission tant qu'aucune place ne se libère (ADR 008).
+      const nombre = admissionsPermises(
+        vente.debitParSeconde,
+        await this.depot.stockRestant(evenementId),
+      );
+      if (nombre === 0) continue;
       if (!(await this.depot.prendreVerrou(`admission:${evenementId}`, 900))) continue;
 
-      const premiers = await this.depot.premiers(evenementId, vente.debitParSeconde);
+      const premiers = await this.depot.premiers(evenementId, nombre);
       if (premiers.length === 0) continue;
       const admissions = await Promise.all(
         premiers.map(async (acheteurId) => ({
@@ -92,7 +108,30 @@ export class FileAttente {
       attenteEstimeeSec: estimerAttenteSec(position, vente.debitParSeconde),
       prochainAppelDansSec: prochainAppelDansSec(position, vente.debitParSeconde),
       ouvertureLe: vente.ouvertureLe.toISOString(),
+      venteComplete: await this.venteComplete(vente.evenementId),
     };
+  }
+
+  /** Plus aucune place libre pour l'instant (des blocages peuvent encore expirer). */
+  private async venteComplete(evenementId: string): Promise<boolean> {
+    const restant = await this.depot.stockRestant(evenementId);
+    return restant !== null && restant <= 0;
+  }
+
+  /** Mesures de chaque vente, publiées chaque seconde pour l'Analytique (D-031). */
+  async mesurer(): Promise<MesureFile[]> {
+    const mesures: MesureFile[] = [];
+    for (const evenementId of await this.depot.ventesConfigurees()) {
+      const vente = await this.depot.lireVente(evenementId);
+      if (!vente) continue;
+      mesures.push({
+        evenementId,
+        enAttente: await this.depot.longueur(evenementId),
+        debitParSeconde: vente.debitParSeconde,
+        placesRestantes: await this.depot.stockRestant(evenementId),
+      });
+    }
+    return mesures;
   }
 
   private async venteOuErreur(evenementId: string): Promise<Vente> {

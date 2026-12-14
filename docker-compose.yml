@@ -233,6 +233,12 @@ services:
       AUTH_EMETTEUR: http://localhost:${TRAEFIK_PORT:-8000}/auth/realms/ticketrush
       AUTH_JWKS_URL: http://keycloak:8080/auth/realms/ticketrush/protocol/openid-connect/certs
       AUTH_AUDIENCE: ticketrush-faux-paiement
+      # Instabilité simulée (dette D-027, scénario D-1) : 0 = stable. Exemple pour la démo :
+      #   PAIEMENT_TAUX_INDISPONIBILITE=0.3 docker compose up -d faux-paiement
+      PAIEMENT_TAUX_INDISPONIBILITE: ${PAIEMENT_TAUX_INDISPONIBILITE:-0}
+      PAIEMENT_TAUX_LENTEUR: ${PAIEMENT_TAUX_LENTEUR:-0}
+      PAIEMENT_LATENCE_MS: ${PAIEMENT_LATENCE_MS:-0}
+      PAIEMENT_LENTEUR_MS: ${PAIEMENT_LENTEUR_MS:-5000}
     ports:
       - "127.0.0.1:${FAUX_PAIEMENT_PORT:-3003}:3000"
     healthcheck:
@@ -266,11 +272,14 @@ services:
       OTEL_SERVICE_NAME: file-attente
       PORT: "3000"
       REDIS_URL: redis://redis:6379
+      # Suivi du stock restant (vente complète) et mesures de la file pour l'Analytique (ADR 008,
+      # D-031). Facultatif : Redpanda arrêté, la file continue d'admettre.
+      KAFKA_BROKERS: redpanda:9092
       # Jetons des acheteurs et organisateurs, émis par Keycloak (ADR 010).
       AUTH_EMETTEUR: http://localhost:${TRAEFIK_PORT:-8000}/auth/realms/ticketrush
       AUTH_JWKS_URL: http://keycloak:8080/auth/realms/ticketrush/protocol/openid-connect/certs
       AUTH_AUDIENCE: ticketrush-api
-      # Jetons d'admission (ADR 011). Sans clé fournie, une clé est générée au démarrage :
+      # Jetons d'admission) (ADR 011). Sans clé fournie, une clé est générée au démarrage :
       # suffisant avec une seule instance (voir .env.example).
       JETON_CLE_PRIVEE_PEM: ${FILE_JETON_CLE_PRIVEE_PEM:-}
       JETON_DUREE_SEC: "600"
@@ -561,6 +570,8 @@ services:
       - ./infra/observabilite/grafana/tableaux-de-bord.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/ticketrush.yaml:ro
       - ./infra/observabilite/grafana/tableaux-de-bord:/otel-lgtm/ticketrush-dashboards:ro
       - ./infra/observabilite/grafana/sources-de-donnees.yaml:/otel-lgtm/grafana/conf/provisioning/datasources/ticketrush.yaml:ro
+      # Alertes de consommation du budget d'erreur et invariant zéro survente (ADR 018, O-2).
+      - ./infra/observabilite/grafana/alertes/slo.yaml:/otel-lgtm/grafana/conf/provisioning/alerting/ticketrush.yaml:ro
     healthcheck:
       # Prêt quand le Collector reçoit et que Grafana répond.
       test:

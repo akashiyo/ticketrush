@@ -238,6 +238,9 @@ components:
             ouvertureLe:
               type: string
               format: date-time
+            venteComplete:
+              type: boolean
+              description: Plus aucune place libre pour l'instant ; les admissions reprennent si des blocages expirent (ADR 008).
         - type: object
           required: [statut, jetonAcces, expireLe]
           properties:

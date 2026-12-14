@@ -2,7 +2,9 @@ import {
   type EvenementModifie,
   type EvenementPublie,
   type EvenementVente,
+  type FileMesuree,
   TOPIC_CATALOGUE,
+  TOPIC_FILE,
   TOPIC_VENTES,
 } from "@ticketrush/contrats";
 
@@ -21,6 +23,7 @@ export type Traitement =
   | { statut: "compte"; type: string; fraicheurMs: number }
   | { statut: "doublon"; type: string }
   | { statut: "catalogue"; type: string }
+  | { statut: "jauge"; type: string }
   | { statut: "ignore"; raison: string };
 
 export interface ResumeEvenement {
@@ -78,6 +81,7 @@ export class Analytique {
       return { statut: "ignore", raison: "JSON illisible" };
     }
     const type = String(message.type);
+    if (topic === TOPIC_FILE && type === "FileMesuree") return this.mesureFile(message);
     if (!enveloppeValide(message))
       return { statut: "ignore", raison: `enveloppe invalide (${type})` };
 
@@ -114,6 +118,28 @@ export class Analytique {
     }
 
     return { statut: "ignore", raison: `type non suivi (${type})` };
+  }
+
+  /** Mesure de la file (jauge) : la plus récente remplace les précédentes. */
+  private async mesureFile(message: Record<string, unknown>): Promise<Traitement> {
+    const m = message as unknown as FileMesuree;
+    const d = (m.donnees ?? {}) as Partial<FileMesuree["donnees"]>;
+    if (
+      !texte(m.evenementId) ||
+      !texte(m.survenuLe) ||
+      Number.isNaN(Date.parse(m.survenuLe)) ||
+      !Number.isInteger(d.enAttente) ||
+      !Number.isInteger(d.debitParSeconde)
+    ) {
+      return { statut: "ignore", raison: "mesure de file invalide" };
+    }
+    await this.depot.enregistrerMesureFile(m.evenementId, {
+      enAttente: d.enAttente!,
+      debitParSeconde: d.debitParSeconde!,
+      placesRestantes: Number.isInteger(d.placesRestantes) ? d.placesRestantes! : null,
+      mesureLe: m.survenuLe,
+    });
+    return { statut: "jauge", type: "FileMesuree" };
   }
 
   /** Tableau de bord d'un événement, si l'organisateur y a droit. */

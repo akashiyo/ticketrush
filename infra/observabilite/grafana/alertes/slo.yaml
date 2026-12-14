@@ -1,0 +1,460 @@
+# Alertes Grafana (ADR 018, scénario O-2) : vitesse de consommation du budget d'erreur des SLO,
+# sur deux fenêtres pour éviter les fausses alertes, et invariant « zéro survente ».
+#
+#   critique      : budget consommé plus de 14 fois trop vite sur 5 min ET sur 1 min (pendant 30 s)
+#   avertissement : plus de 6 fois trop vite sur 30 min ET sur 5 min (pendant 1 min)
+#
+# Consommation = (1 − SLI) ÷ (1 − objectif) ; les SLI sont ceux de docs/exploitation/slo.md et du
+# tableau de bord vente.json (mêmes routeurs Traefik, routes de secours comprises). Pas de trafic :
+# pas de donnée, donc pas d'alerte (noDataState OK). Guide de réponse : docs/exploitation/alertes.md.
+# Chargé au démarrage par Grafana (provisioning) ; modifiable seulement ici.
+# Grafana n'y remplace pas « $A » : les expressions s'écrivent telles quelles.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: SLO de la mise en vente
+    folder: TicketRush
+    interval: 10s
+    rules:
+      - uid: slo-entree-critique
+        title: "Entrée dans la file : budget consommé 14 fois trop vite (critique)"
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 360
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: (1 - sum(rate(traefik_router_request_duration_seconds_bucket{router=~"(file-entree|file)(-secours)?@(docker|file)", le="2", code!~"5.."}[5m])) / sum(rate(traefik_router_request_duration_seconds_count{router=~"(file-entree|file)(-secours)?@(docker|file)"}[5m]))) / 0.01
+              instant: true
+              range: false
+          - refId: B
+            relativeTimeRange:
+              from: 120
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: B
+              expr: (1 - sum(rate(traefik_router_request_duration_seconds_bucket{router=~"(file-entree|file)(-secours)?@(docker|file)", le="2", code!~"5.."}[1m])) / sum(rate(traefik_router_request_duration_seconds_count{router=~"(file-entree|file)(-secours)?@(docker|file)"}[1m]))) / 0.01
+              instant: true
+              range: false
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: $A > 14 && $B > 14
+        noDataState: OK
+        execErrState: Error
+        for: 30s
+        labels:
+          gravite: critique
+          slo: entree
+          scenario: P-1
+        annotations:
+          summary: "SLO « Entrée dans la file » (objectif 99 %) : le budget d'erreur se consomme plus de 14 fois plus vite que prévu, sur 5m et sur 1m."
+          description: 'Consommation sur la fenêtre longue : {{ index $values "A" }} ; sur la fenêtre courte : {{ index $values "B" }}. Vérifier le tableau « TicketRush — Mise en vente » puis le guide docs/exploitation/alertes.md.'
+      - uid: slo-reservation-critique
+        title: "Réservation : budget consommé 14 fois trop vite (critique)"
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 360
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: (1 - sum(rate(traefik_router_request_duration_seconds_bucket{router=~"coeur-reservation(-secours)?@(docker|file)", le="0.5", code!~"5.."}[5m])) / sum(rate(traefik_router_request_duration_seconds_count{router=~"coeur-reservation(-secours)?@(docker|file)"}[5m]))) / 0.01
+              instant: true
+              range: false
+          - refId: B
+            relativeTimeRange:
+              from: 120
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: B
+              expr: (1 - sum(rate(traefik_router_request_duration_seconds_bucket{router=~"coeur-reservation(-secours)?@(docker|file)", le="0.5", code!~"5.."}[1m])) / sum(rate(traefik_router_request_duration_seconds_count{router=~"coeur-reservation(-secours)?@(docker|file)"}[1m]))) / 0.01
+              instant: true
+              range: false
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: $A > 14 && $B > 14
+        noDataState: OK
+        execErrState: Error
+        for: 30s
+        labels:
+          gravite: critique
+          slo: reservation
+          scenario: P-2
+        annotations:
+          summary: "SLO « Réservation » (objectif 99 %) : le budget d'erreur se consomme plus de 14 fois plus vite que prévu, sur 5m et sur 1m."
+          description: 'Consommation sur la fenêtre longue : {{ index $values "A" }} ; sur la fenêtre courte : {{ index $values "B" }}. Vérifier le tableau « TicketRush — Mise en vente » puis le guide docs/exploitation/alertes.md.'
+      - uid: slo-parcours-critique
+        title: "Parcours d'achat disponible : budget consommé 14 fois trop vite (critique)"
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 360
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: (sum(rate(traefik_router_requests_total{router=~"(file-entree|file|coeur-reservation|coeur-paiement)(-secours)?@(docker|file)", code=~"5.."}[5m])) or vector(0)) / sum(rate(traefik_router_requests_total{router=~"(file-entree|file|coeur-reservation|coeur-paiement)(-secours)?@(docker|file)"}[5m])) / 0.001
+              instant: true
+              range: false
+          - refId: B
+            relativeTimeRange:
+              from: 120
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: B
+              expr: (sum(rate(traefik_router_requests_total{router=~"(file-entree|file|coeur-reservation|coeur-paiement)(-secours)?@(docker|file)", code=~"5.."}[1m])) or vector(0)) / sum(rate(traefik_router_requests_total{router=~"(file-entree|file|coeur-reservation|coeur-paiement)(-secours)?@(docker|file)"}[1m])) / 0.001
+              instant: true
+              range: false
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: $A > 14 && $B > 14
+        noDataState: OK
+        execErrState: Error
+        for: 30s
+        labels:
+          gravite: critique
+          slo: parcours
+          scenario: D-3
+        annotations:
+          summary: "SLO « Parcours d'achat disponible » (objectif 99.9 %) : le budget d'erreur se consomme plus de 14 fois plus vite que prévu, sur 5m et sur 1m."
+          description: 'Consommation sur la fenêtre longue : {{ index $values "A" }} ; sur la fenêtre courte : {{ index $values "B" }}. Vérifier le tableau « TicketRush — Mise en vente » puis le guide docs/exploitation/alertes.md.'
+      - uid: slo-recherche-critique
+        title: "Recherche : budget consommé 14 fois trop vite (critique)"
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 360
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: (1 - sum(rate(traefik_router_request_duration_seconds_bucket{router=~"coeur-recherche(-secours)?@(docker|file)", le="0.3", code!~"5.."}[5m])) / sum(rate(traefik_router_request_duration_seconds_count{router=~"coeur-recherche(-secours)?@(docker|file)"}[5m]))) / 0.01
+              instant: true
+              range: false
+          - refId: B
+            relativeTimeRange:
+              from: 120
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: B
+              expr: (1 - sum(rate(traefik_router_request_duration_seconds_bucket{router=~"coeur-recherche(-secours)?@(docker|file)", le="0.3", code!~"5.."}[1m])) / sum(rate(traefik_router_request_duration_seconds_count{router=~"coeur-recherche(-secours)?@(docker|file)"}[1m]))) / 0.01
+              instant: true
+              range: false
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: $A > 14 && $B > 14
+        noDataState: OK
+        execErrState: Error
+        for: 30s
+        labels:
+          gravite: critique
+          slo: recherche
+          scenario: P-3
+        annotations:
+          summary: "SLO « Recherche » (objectif 99 %) : le budget d'erreur se consomme plus de 14 fois plus vite que prévu, sur 5m et sur 1m."
+          description: 'Consommation sur la fenêtre longue : {{ index $values "A" }} ; sur la fenêtre courte : {{ index $values "B" }}. Vérifier le tableau « TicketRush — Mise en vente » puis le guide docs/exploitation/alertes.md.'
+      - uid: slo-fraicheur-critique
+        title: "Fraîcheur de l'analytique : budget consommé 14 fois trop vite (critique)"
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 360
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: (1 - sum(rate(ticketrush_analytique_fraicheur_seconds_bucket{le="5"}[5m])) / sum(rate(ticketrush_analytique_fraicheur_seconds_count[5m]))) / 0.05
+              instant: true
+              range: false
+          - refId: B
+            relativeTimeRange:
+              from: 120
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: B
+              expr: (1 - sum(rate(ticketrush_analytique_fraicheur_seconds_bucket{le="5"}[1m])) / sum(rate(ticketrush_analytique_fraicheur_seconds_count[1m]))) / 0.05
+              instant: true
+              range: false
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: $A > 14 && $B > 14
+        noDataState: OK
+        execErrState: Error
+        for: 30s
+        labels:
+          gravite: critique
+          slo: fraicheur
+          scenario: P-4
+        annotations:
+          summary: "SLO « Fraîcheur de l'analytique » (objectif 95 %) : le budget d'erreur se consomme plus de 14 fois plus vite que prévu, sur 5m et sur 1m."
+          description: 'Consommation sur la fenêtre longue : {{ index $values "A" }} ; sur la fenêtre courte : {{ index $values "B" }}. Vérifier le tableau « TicketRush — Mise en vente » puis le guide docs/exploitation/alertes.md.'
+      - uid: slo-entree-avertissement
+        title: "Entrée dans la file : budget consommé 6 fois trop vite (avertissement)"
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 1860
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: (1 - sum(rate(traefik_router_request_duration_seconds_bucket{router=~"(file-entree|file)(-secours)?@(docker|file)", le="2", code!~"5.."}[30m])) / sum(rate(traefik_router_request_duration_seconds_count{router=~"(file-entree|file)(-secours)?@(docker|file)"}[30m]))) / 0.01
+              instant: true
+              range: false
+          - refId: B
+            relativeTimeRange:
+              from: 360
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: B
+              expr: (1 - sum(rate(traefik_router_request_duration_seconds_bucket{router=~"(file-entree|file)(-secours)?@(docker|file)", le="2", code!~"5.."}[5m])) / sum(rate(traefik_router_request_duration_seconds_count{router=~"(file-entree|file)(-secours)?@(docker|file)"}[5m]))) / 0.01
+              instant: true
+              range: false
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: $A > 6 && $B > 6
+        noDataState: OK
+        execErrState: Error
+        for: 1m
+        labels:
+          gravite: avertissement
+          slo: entree
+          scenario: P-1
+        annotations:
+          summary: "SLO « Entrée dans la file » (objectif 99 %) : le budget d'erreur se consomme plus de 6 fois plus vite que prévu, sur 30m et sur 5m."
+          description: 'Consommation sur la fenêtre longue : {{ index $values "A" }} ; sur la fenêtre courte : {{ index $values "B" }}. Vérifier le tableau « TicketRush — Mise en vente » puis le guide docs/exploitation/alertes.md.'
+      - uid: slo-reservation-avertissement
+        title: "Réservation : budget consommé 6 fois trop vite (avertissement)"
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 1860
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: (1 - sum(rate(traefik_router_request_duration_seconds_bucket{router=~"coeur-reservation(-secours)?@(docker|file)", le="0.5", code!~"5.."}[30m])) / sum(rate(traefik_router_request_duration_seconds_count{router=~"coeur-reservation(-secours)?@(docker|file)"}[30m]))) / 0.01
+              instant: true
+              range: false
+          - refId: B
+            relativeTimeRange:
+              from: 360
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: B
+              expr: (1 - sum(rate(traefik_router_request_duration_seconds_bucket{router=~"coeur-reservation(-secours)?@(docker|file)", le="0.5", code!~"5.."}[5m])) / sum(rate(traefik_router_request_duration_seconds_count{router=~"coeur-reservation(-secours)?@(docker|file)"}[5m]))) / 0.01
+              instant: true
+              range: false
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: $A > 6 && $B > 6
+        noDataState: OK
+        execErrState: Error
+        for: 1m
+        labels:
+          gravite: avertissement
+          slo: reservation
+          scenario: P-2
+        annotations:
+          summary: "SLO « Réservation » (objectif 99 %) : le budget d'erreur se consomme plus de 6 fois plus vite que prévu, sur 30m et sur 5m."
+          description: 'Consommation sur la fenêtre longue : {{ index $values "A" }} ; sur la fenêtre courte : {{ index $values "B" }}. Vérifier le tableau « TicketRush — Mise en vente » puis le guide docs/exploitation/alertes.md.'
+      - uid: slo-parcours-avertissement
+        title: "Parcours d'achat disponible : budget consommé 6 fois trop vite (avertissement)"
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 1860
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: (sum(rate(traefik_router_requests_total{router=~"(file-entree|file|coeur-reservation|coeur-paiement)(-secours)?@(docker|file)", code=~"5.."}[30m])) or vector(0)) / sum(rate(traefik_router_requests_total{router=~"(file-entree|file|coeur-reservation|coeur-paiement)(-secours)?@(docker|file)"}[30m])) / 0.001
+              instant: true
+              range: false
+          - refId: B
+            relativeTimeRange:
+              from: 360
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: B
+              expr: (sum(rate(traefik_router_requests_total{router=~"(file-entree|file|coeur-reservation|coeur-paiement)(-secours)?@(docker|file)", code=~"5.."}[5m])) or vector(0)) / sum(rate(traefik_router_requests_total{router=~"(file-entree|file|coeur-reservation|coeur-paiement)(-secours)?@(docker|file)"}[5m])) / 0.001
+              instant: true
+              range: false
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: $A > 6 && $B > 6
+        noDataState: OK
+        execErrState: Error
+        for: 1m
+        labels:
+          gravite: avertissement
+          slo: parcours
+          scenario: D-3
+        annotations:
+          summary: "SLO « Parcours d'achat disponible » (objectif 99.9 %) : le budget d'erreur se consomme plus de 6 fois plus vite que prévu, sur 30m et sur 5m."
+          description: 'Consommation sur la fenêtre longue : {{ index $values "A" }} ; sur la fenêtre courte : {{ index $values "B" }}. Vérifier le tableau « TicketRush — Mise en vente » puis le guide docs/exploitation/alertes.md.'
+      - uid: slo-recherche-avertissement
+        title: "Recherche : budget consommé 6 fois trop vite (avertissement)"
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 1860
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: (1 - sum(rate(traefik_router_request_duration_seconds_bucket{router=~"coeur-recherche(-secours)?@(docker|file)", le="0.3", code!~"5.."}[30m])) / sum(rate(traefik_router_request_duration_seconds_count{router=~"coeur-recherche(-secours)?@(docker|file)"}[30m]))) / 0.01
+              instant: true
+              range: false
+          - refId: B
+            relativeTimeRange:
+              from: 360
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: B
+              expr: (1 - sum(rate(traefik_router_request_duration_seconds_bucket{router=~"coeur-recherche(-secours)?@(docker|file)", le="0.3", code!~"5.."}[5m])) / sum(rate(traefik_router_request_duration_seconds_count{router=~"coeur-recherche(-secours)?@(docker|file)"}[5m]))) / 0.01
+              instant: true
+              range: false
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: $A > 6 && $B > 6
+        noDataState: OK
+        execErrState: Error
+        for: 1m
+        labels:
+          gravite: avertissement
+          slo: recherche
+          scenario: P-3
+        annotations:
+          summary: "SLO « Recherche » (objectif 99 %) : le budget d'erreur se consomme plus de 6 fois plus vite que prévu, sur 30m et sur 5m."
+          description: 'Consommation sur la fenêtre longue : {{ index $values "A" }} ; sur la fenêtre courte : {{ index $values "B" }}. Vérifier le tableau « TicketRush — Mise en vente » puis le guide docs/exploitation/alertes.md.'
+      - uid: slo-fraicheur-avertissement
+        title: "Fraîcheur de l'analytique : budget consommé 6 fois trop vite (avertissement)"
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 1860
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: (1 - sum(rate(ticketrush_analytique_fraicheur_seconds_bucket{le="5"}[30m])) / sum(rate(ticketrush_analytique_fraicheur_seconds_count[30m]))) / 0.05
+              instant: true
+              range: false
+          - refId: B
+            relativeTimeRange:
+              from: 360
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: B
+              expr: (1 - sum(rate(ticketrush_analytique_fraicheur_seconds_bucket{le="5"}[5m])) / sum(rate(ticketrush_analytique_fraicheur_seconds_count[5m]))) / 0.05
+              instant: true
+              range: false
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: $A > 6 && $B > 6
+        noDataState: OK
+        execErrState: Error
+        for: 1m
+        labels:
+          gravite: avertissement
+          slo: fraicheur
+          scenario: P-4
+        annotations:
+          summary: "SLO « Fraîcheur de l'analytique » (objectif 95 %) : le budget d'erreur se consomme plus de 6 fois plus vite que prévu, sur 30m et sur 5m."
+          description: 'Consommation sur la fenêtre longue : {{ index $values "A" }} ; sur la fenêtre courte : {{ index $values "B" }}. Vérifier le tableau « TicketRush — Mise en vente » puis le guide docs/exploitation/alertes.md.'
+      - uid: invariant-zero-survente
+        title: "Invariant zéro survente : une place vendue deux fois (critique)"
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: ticketrush-postgres
+            model:
+              refId: A
+              format: table
+              rawQuery: true
+              editorMode: code
+              rawSql: SELECT count(*) AS doublons FROM (SELECT 1 FROM reservation.billet GROUP BY evenement_id, siege_id HAVING count(*) > 1) AS d
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              reducer: last
+              expression: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params:
+                      - 0
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels:
+          gravite: critique
+          invariant: zero-survente
+        annotations:
+          summary: Une place a été vendue deux fois (ADR 003, 018). Arrêter la vente et ouvrir un incident.
+          description: Contrôle continu dans PostgreSQL (rôle en lecture seule). Voir docs/exploitation/alertes.md.

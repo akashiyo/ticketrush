@@ -1,5 +1,5 @@
 import type { MiseAJourVente } from "./agregats.js";
-import type { DonneesEvenement, InfoEvenement } from "./tableau-de-bord.js";
+import type { DonneesEvenement, EtatFile, InfoEvenement } from "./tableau-de-bord.js";
 
 /** Port de stockage des agrégats, défini par le domaine (implémenté avec Redis, ADR 019). */
 export interface DepotAgregats {
@@ -19,6 +19,9 @@ export interface DepotAgregats {
     evenementId: string,
     fenetres: { secondes: number[]; minutes: number[] },
   ): Promise<DonneesEvenement>;
+
+  /** Garde la mesure de la file si elle est plus récente que celle connue (jauge, D-031). */
+  enregistrerMesureFile(evenementId: string, etat: EtatFile): Promise<boolean>;
 
   /** Événements connus d'une organisation. */
   evenementsDe(organisationId: string): Promise<string[]>;
