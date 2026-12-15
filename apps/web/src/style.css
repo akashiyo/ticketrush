@@ -131,7 +131,9 @@ a:hover {
   border-radius: 10px;
   background: linear-gradient(135deg, var(--lavande-300), var(--violet));
   color: var(--fond);
-  font-size: 1rem;
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1;
 }
 
 .navigation {

@@ -52,7 +52,7 @@ function Gabarit() {
         <div className="entete-contenu">
           <Link to="/" className="marque">
             <span className="marque-logo" aria-hidden="true">
-              ✦
+              T
             </span>
             TicketRush
           </Link>
