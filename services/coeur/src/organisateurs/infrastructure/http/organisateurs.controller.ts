@@ -37,6 +37,8 @@ const corpsCreation = z
     genre: texte(50).nullable().default(null),
     salleId: identifiant,
     debutLe: date,
+    /** Absente : la vente ouvre à la publication. */
+    ouvertureVenteLe: date.nullable().default(null),
     tarifs: z
       .array(
         z.object({
@@ -57,6 +59,7 @@ const corpsModification = z
     artiste: texte(200).nullable().optional(),
     genre: texte(50).nullable().optional(),
     debutLe: date.optional(),
+    ouvertureVenteLe: date.optional(),
   })
   .strict();
 
@@ -79,7 +82,11 @@ function verifierIdentifiant(id: string): void {
   if (!identifiant.safeParse(id).success) throw new NotFoundException("Événement introuvable");
 }
 
-const versReponse = (e: Evenement) => ({ ...e, debutLe: e.debutLe.toISOString() });
+const versReponse = (e: Evenement) => ({
+  ...e,
+  debutLe: e.debutLe.toISOString(),
+  ouvertureVenteLe: e.ouvertureVenteLe?.toISOString() ?? null,
+});
 
 /**
  * Le back-office des organisateurs (module Organisateurs, ADR 016), routé par Traefik sous

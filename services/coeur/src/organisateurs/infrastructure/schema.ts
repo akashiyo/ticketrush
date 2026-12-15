@@ -46,6 +46,8 @@ export const evenement = schemaOrganisateurs.table(
       .notNull()
       .references(() => salle.id),
     debutLe: timestamp("debut_le", { withTimezone: true }).notNull(),
+    /** Ouverture de la vente dans la File (ADR 008) ; null pour un brouillon qui n'en a pas. */
+    ouvertureVenteLe: timestamp("ouverture_vente_le", { withTimezone: true }),
     statut: statutEvenement("statut").notNull().default("brouillon"),
     version: integer("version").notNull().default(1),
     creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),

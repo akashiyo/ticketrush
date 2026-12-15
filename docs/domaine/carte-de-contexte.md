@@ -48,7 +48,7 @@ flowchart LR
 | Relation                         | Motif DDD                              | Ce que cela veut dire concrètement                                                              |
 | -------------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | Organisateurs → Catalogue        | Même unité, API interne                | Le Catalogue lit les événements et tarifs par l'`api/` du module Organisateurs (ADR 002)        |
-| Catalogue → File d'attente       | Langage publié                         | La File apprend l'ouverture d'une vente par `EvenementPublie` (remplace l'appel provisoire, D-014) |
+| Catalogue → File d'attente       | Langage publié                         | La File apprend l'ouverture d'une vente et son organisation par `EvenementPublie` (`ouvertureVenteLe`, D-014 remboursée) |
 | File d'attente → Réservation     | Client / fournisseur + langage publié  | La Réservation accepte le jeton signé par la File ; son format est négocié à deux (contrat v1)  |
 | Réservation → File d'attente     | Langage publié                         | La File déduit le stock restant des événements de vente pour arrêter les admissions (ADR 008)   |
 | Cœur, File → Analytique          | Langage publié ; l'Analytique est conformiste | L'Analytique consomme les schémas AsyncAPI tels quels                                     |

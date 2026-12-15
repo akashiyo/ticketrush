@@ -20,6 +20,7 @@ const donnees: NouvelEvenement = {
   genre: "Pop",
   salle: { id: "salle", nom: "Arène", ville: "Lyon" },
   debutLe: DANS_UN_MOIS,
+  ouvertureVenteLe: null,
   tarifs: [{ libelle: "Fosse", placement: "libre", capacite: 3000, prixCentimes: 4500 }],
 };
 
@@ -68,6 +69,35 @@ describe("Événement d'un organisateur", () => {
     });
     expect(() => publier(changement.evenement, MAINTENANT)).toThrow(/déjà publié/);
     expect(() => publier(brouillon(), new Date("2027-02-01"))).toThrow(RegleNonRespectee);
+  });
+
+  it("ouverture de la vente : avant le spectacle, fixée à la publication si absente (D-014)", () => {
+    const fixee = new Date("2026-12-20T10:00:00Z");
+    expect(brouillon({ ouvertureVenteLe: fixee }).ouvertureVenteLe).toEqual(fixee);
+    expect(() => brouillon({ ouvertureVenteLe: DANS_UN_MOIS })).toThrow(/avant la date/);
+
+    expect(publier(brouillon(), MAINTENANT).evenement.ouvertureVenteLe).toEqual(MAINTENANT);
+    expect(
+      publier(brouillon({ ouvertureVenteLe: fixee }), MAINTENANT).evenement.ouvertureVenteLe,
+    ).toEqual(fixee);
+  });
+
+  it("l'ouverture se décale tant que la vente n'est pas ouverte, plus ensuite", () => {
+    const fixee = new Date("2026-12-20T10:00:00Z");
+    const publie = publier(brouillon({ ouvertureVenteLe: fixee }), MAINTENANT).evenement;
+    const decalee = new Date("2026-12-22T10:00:00Z");
+    const changement = modifierInformations(publie, { ouvertureVenteLe: decalee }, MAINTENANT);
+    expect(changement.evenement.ouvertureVenteLe).toEqual(decalee);
+    expect(changement.publication).toBe("EvenementModifie");
+
+    const apresOuverture = new Date("2026-12-21T10:00:00Z");
+    expect(() =>
+      modifierInformations(publie, { ouvertureVenteLe: decalee }, apresOuverture),
+    ).toThrow(/déjà ouverte/);
+    // Avancer le spectacle avant l'ouverture est refusé aussi.
+    expect(() =>
+      modifierInformations(publie, { debutLe: new Date("2026-12-15T10:00:00Z") }, MAINTENANT),
+    ).toThrow(/avant la date/);
   });
 
   it("changer un prix : TarifModifie si publié, catégorie inconnue refusée", () => {

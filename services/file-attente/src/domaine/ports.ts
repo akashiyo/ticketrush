@@ -1,5 +1,15 @@
 import type { Vente } from "./file.js";
 
+/** Ce que la File retient d'un EvenementPublie ou EvenementModifie du Cœur. */
+export interface EtatVenteAnnonce {
+  evenementId: string;
+  version: number;
+  capacite: number;
+  organisationId: string | null;
+  ouvertureLe: Date | null;
+  debitParDefaut: number;
+}
+
 /** Admission accordée à un acheteur : son jeton d'accès et sa date d'expiration. */
 export interface Admission {
   jetonAcces: string;
@@ -37,8 +47,15 @@ export interface DepotFile {
     evenementId: string,
     variation: number,
   ): Promise<boolean>;
-  /** Capacité de la vente, si la version est plus récente que celle connue. */
-  enregistrerCapacite(evenementId: string, capacite: number, version: number): Promise<boolean>;
+  /**
+   * État d'une vente annoncé par le Cœur (EvenementPublie, EvenementModifie), en une opération
+   * atomique, seulement si la version est plus récente que celle connue (ADR 014) : capacité,
+   * organisation propriétaire et, si elle est fournie, ouverture de la vente. Une vente ouverte
+   * ainsi prend le débit par défaut, sauf si un débit a déjà été réglé (fin de D-014).
+   */
+  enregistrerEtatVente(etat: EtatVenteAnnonce): Promise<boolean>;
+  /** Organisation propriétaire de la vente, connue par les événements du Cœur ; null sinon. */
+  proprietaire(evenementId: string): Promise<string | null>;
   /** Places restantes, ou null si la capacité de la vente est inconnue. */
   stockRestant(evenementId: string): Promise<number | null>;
 

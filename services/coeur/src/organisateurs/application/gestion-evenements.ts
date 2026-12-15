@@ -62,6 +62,7 @@ export class GestionEvenements {
         artiste: demande.artiste,
         genre: demande.genre,
         debutLe: demande.debutLe,
+        ouvertureVenteLe: demande.ouvertureVenteLe,
         tarifs: demande.tarifs,
         salle,
       },

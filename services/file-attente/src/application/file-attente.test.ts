@@ -286,3 +286,83 @@ describe("Vente complète (stock suivi à partir des événements du Cœur)", ()
     expect(await suivi.traiter(TOPIC_VENTES, "{illisible")).toBe("ignore");
   });
 });
+
+describe("Ouverture de la vente annoncée par le Cœur (fin de D-014)", () => {
+  const annonce = (options: { version?: number; ouverture?: string; organisation?: string }) =>
+    JSON.stringify({
+      id: `pub-${options.version ?? 1}`,
+      type: options.version && options.version > 1 ? "EvenementModifie" : "EvenementPublie",
+      evenementId: "concert-annonce",
+      organisationId: options.organisation ?? "org-a",
+      donnees: {
+        categories: [{ capacite: 100 }],
+        versionEvenement: options.version ?? 1,
+        ...(options.ouverture ? { ouvertureVenteLe: options.ouverture } : {}),
+      },
+    });
+
+  it("ouvre la vente d'elle-même, au débit par défaut, sans appel manuel", async () => {
+    const depot = new DepotFileRedis(redis);
+    const suivi = new SuiviStock(depot, 150);
+    expect(await depot.lireVente("concert-annonce")).toBeNull();
+    await suivi.traiter(TOPIC_CATALOGUE, annonce({ ouverture: "2026-12-20T10:00:00.000Z" }));
+    expect(await depot.lireVente("concert-annonce")).toEqual({
+      evenementId: "concert-annonce",
+      ouvertureLe: new Date("2026-12-20T10:00:00.000Z"),
+      debitParSeconde: 150,
+    });
+    expect(await depot.ventesConfigurees()).toContain("concert-annonce");
+    expect(await depot.proprietaire("concert-annonce")).toBe("org-a");
+  });
+
+  it("suit l'ouverture décalée, garde le débit réglé, ignore une version plus ancienne", async () => {
+    const depot = new DepotFileRedis(redis);
+    const suivi = new SuiviStock(depot, 150);
+    await suivi.traiter(TOPIC_CATALOGUE, annonce({ ouverture: "2026-12-20T10:00:00.000Z" }));
+    await depot.configurerVente({
+      evenementId: "concert-annonce",
+      ouvertureLe: new Date("2026-12-20T10:00:00.000Z"),
+      debitParSeconde: 30,
+    });
+    await suivi.traiter(
+      TOPIC_CATALOGUE,
+      annonce({ version: 2, ouverture: "2026-12-22T10:00:00.000Z" }),
+    );
+    expect(
+      await suivi.traiter(TOPIC_CATALOGUE, annonce({ ouverture: "2026-12-20T10:00:00.000Z" })),
+    ).toBe("doublon");
+    expect(await depot.lireVente("concert-annonce")).toMatchObject({
+      ouvertureLe: new Date("2026-12-22T10:00:00.000Z"),
+      debitParSeconde: 30,
+    });
+  });
+
+  it("sans ouverture dans l'annonce (message ancien), la vente n'est pas ouverte", async () => {
+    const depot = new DepotFileRedis(redis);
+    await new SuiviStock(depot).traiter(TOPIC_CATALOGUE, annonce({}));
+    expect(await depot.lireVente("concert-annonce")).toBeNull();
+    expect(await depot.proprietaire("concert-annonce")).toBe("org-a");
+  });
+
+  it("le réglage manuel est réservé à l'organisation propriétaire (S-3)", async () => {
+    const { file } = await nouvelleFile();
+    const depot = new DepotFileRedis(redis);
+    await new SuiviStock(depot).traiter(
+      TOPIC_CATALOGUE,
+      annonce({ ouverture: "2026-12-20T10:00:00.000Z" }),
+    );
+    const reglage = {
+      evenementId: "concert-annonce",
+      ouvertureLe: new Date("2026-12-20T10:00:00.000Z"),
+      debitParSeconde: 500,
+    };
+    await expect(file.configurerVentePour("org-b", reglage)).rejects.toBeInstanceOf(
+      VenteInconnueErreur,
+    );
+    await expect(
+      file.configurerVentePour("org-a", { ...reglage, evenementId: "jamais-annoncee" }),
+    ).rejects.toBeInstanceOf(VenteInconnueErreur);
+    await file.configurerVentePour("org-a", reglage);
+    expect(await depot.lireVente("concert-annonce")).toMatchObject({ debitParSeconde: 500 });
+  });
+});

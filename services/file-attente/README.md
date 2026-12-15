@@ -64,7 +64,7 @@ Les deux renvoient l'état de l'acheteur :
 
 Le client doit rappeler `GET …/position` après `prochainAppelDansSec` secondes : 2 s près de l'admission, jusqu'à 30 s loin dans la file (ADR 009).
 
-### `PUT /files/{evenementId}/vente` — configurer la vente (rôle `organisateur-admin`)
+### `PUT /files/{evenementId}/vente` — régler la vente à la main (rôle `organisateur-admin`)
 
 ```json
 { "ouvertureLe": "2026-12-01T10:00:00Z", "debitParSeconde": 200 }
@@ -72,7 +72,7 @@ Le client doit rappeler `GET …/position` après `prochainAppelDansSec` seconde
 
 Réponse `204`. Le débit peut être modifié pendant la vente.
 
-> **Provisoire** : cet appel sera remplacé par la lecture de l'événement `EvenementPublie` du Cœur, une fois les contrats écrits avec P1. Il ne vérifie pas encore que l'organisateur possède l'événement (registre de dette, D-014).
+La File ouvre normalement chaque vente **d'elle-même** : elle lit l'ouverture (`ouvertureVenteLe`) dans `EvenementPublie` / `EvenementModifie` du Cœur et applique le débit par défaut `DEBIT_PAR_DEFAUT` (200), sans écraser un débit déjà réglé. Cet appel sert à changer le débit pendant la vente. Il n'est accepté que pour une vente déjà annoncée par le Cœur et appartenant à l'organisation du jeton (claim `organisation_id`) ; sinon `404`, la même réponse qu'une vente inconnue (scénario S-3, dette D-014 remboursée).
 
 ### `GET /.well-known/jwks.json` — clé publique des jetons d'admission (public)
 

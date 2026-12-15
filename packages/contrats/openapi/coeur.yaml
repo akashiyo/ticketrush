@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: TicketRush — Cœur (Catalogue, Réservation, Organisateurs)
-  version: 1.0.0
+  version: 1.1.0
   description: |
     Contrat P1 → navigateur et P2 (ADR 005) : API REST du Cœur. Fournisseur : P1. Toute
     modification est relue par P2 et vérifiée en CI (fonction de fitness « compatibilité des
@@ -354,6 +354,10 @@ paths:
                 genre: { type: [string, "null"], maxLength: 50 }
                 salleId: { type: string, format: uuid }
                 debutLe: { type: string, format: date-time }
+                ouvertureVenteLe:
+                  type: [string, "null"]
+                  format: date-time
+                  description: Ouverture de la vente dans la File, avant debutLe. Absente ou null, la vente ouvre à la publication.
                 tarifs:
                   type: array
                   minItems: 1
@@ -418,6 +422,10 @@ paths:
                 artiste: { type: [string, "null"], maxLength: 200 }
                 genre: { type: [string, "null"], maxLength: 50 }
                 debutLe: { type: string, format: date-time }
+                ouvertureVenteLe:
+                  type: string
+                  format: date-time
+                  description: Se décale tant que la vente n'est pas ouverte (422 ensuite).
       responses:
         "200":
           $ref: "#/components/responses/Evenement"
@@ -596,6 +604,10 @@ components:
             nom: { type: string }
             ville: { type: string }
         debutLe: { type: string, format: date-time }
+        ouvertureVenteLe:
+          type: [string, "null"]
+          format: date-time
+          description: Ouverture de la vente (vente ouverte ou à venir) ; null si elle n'est pas encore annoncée.
         categories:
           type: array
           items:
@@ -666,7 +678,20 @@ components:
 
     EvenementOrganisateur:
       type: object
-      required: [id, organisationId, titre, artiste, genre, salle, debutLe, statut, version, tarifs]
+      required:
+        [
+          id,
+          organisationId,
+          titre,
+          artiste,
+          genre,
+          salle,
+          debutLe,
+          ouvertureVenteLe,
+          statut,
+          version,
+          tarifs,
+        ]
       properties:
         id: { type: string, format: uuid }
         organisationId: { type: string, format: uuid }
@@ -675,6 +700,10 @@ components:
         genre: { type: [string, "null"] }
         salle: { $ref: "#/components/schemas/Salle" }
         debutLe: { type: string, format: date-time }
+        ouvertureVenteLe:
+          type: [string, "null"]
+          format: date-time
+          description: Ouverture de la vente dans la File ; null pour un brouillon qui n'en a pas.
         statut: { type: string, enum: [brouillon, publie] }
         version: { type: integer }
         tarifs:

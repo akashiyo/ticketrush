@@ -2,13 +2,13 @@ asyncapi: 3.0.0
 
 info:
   title: TicketRush — événements publiés par le Cœur
-  version: 0.2.0
+  version: 0.3.0
   description: |
     Événements du domaine publiés par le Cœur (fournisseur : P1) sur Redpanda (ADR 005, 006),
     via l'Outbox (ADR 007). Toute modification passe par une pull request relue par P2.
 
-    Pas encore dans le contrat : l'heure d'ouverture de la vente dans `EvenementPublie` (en
-    discussion avec P2, dette D-014).
+    0.3.0 : `ouvertureVenteLe` dans l'état d'un événement : la File ouvre la vente d'elle-même
+    (dette D-014 remboursée).
 
     Règles communes à tous les messages :
     - livraison **au moins une fois** : chaque consommateur ignore un `id` déjà traité ;
@@ -297,6 +297,13 @@ components:
           type: string
           format: date-time
           description: Date et heure du spectacle.
+        ouvertureVenteLe:
+          type: string
+          format: date-time
+          description: |
+            Ouverture de la vente, fixée par l'organisateur (avant `debutLe`). La File d'attente
+            ouvre la vente à cet instant : salle d'attente avant, admissions après (ADR 008).
+            Toujours présent depuis 0.3.0 ; facultatif pour lire les messages plus anciens.
         categories:
           type: array
           minItems: 1

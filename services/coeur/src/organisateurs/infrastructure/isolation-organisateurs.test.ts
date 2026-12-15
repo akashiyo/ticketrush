@@ -55,6 +55,7 @@ describe.skipIf(!(await dockerDisponible()))(
           genre: null,
           salleId: salle!.id,
           debutLe: new Date("2027-09-01T20:00:00Z"),
+          ouvertureVenteLe: null,
           tarifs: [{ libelle: "Fosse", placement: "libre", capacite: 500, prixCentimes: 3000 }],
         })
       ).id;

@@ -30,7 +30,7 @@
 | D-011 | **Objectifs des SLO fixés sans mesure préalable** | Prudente, délibérée | 018 | Des alertes trop sensibles ou trop laxistes pendant la démo | Recalibrer les SLO après le premier test de charge (jalon 3) | Ouverte |
 | D-012 | **Découpage en contextes antérieur à l'Event Storming** | Prudente, délibérée | 002 | Des frontières de modules à revoir, donc du code à déplacer | Confirmer ou remplacer l'ADR 002 après l'atelier du jalon 1 | Ouverte |
 | D-013 | **Faux prestataire de paiement sans persistance** : paiements et clés d'idempotence gardés en mémoire | Prudente, délibérée | 005 | Après un redémarrage du faux paiement, une nouvelle tentative du Cœur avec une ancienne clé crée un second paiement simulé. Sans effet sur le stock : seule la réservation dans PostgreSQL fait foi (ADR 003) | Accepté tel quel : c'est un prestataire simulé. Le Cœur doit tolérer un paiement inconnu après redémarrage | Ouverte |
-| D-014 | **Configuration de la vente dans la File par un appel provisoire** (`PUT /files/{id}/vente`), sans vérifier que l'organisateur possède l'événement | Prudente, délibérée | 008, 016 | Un organisateur administrateur pourrait régler l'ouverture ou le débit de la vente d'un autre (scénario S-3) | Remplacer par la lecture de l'événement `EvenementPublie` du Cœur, une fois les contrats v1 écrits avec P1 | Ouverte. Avancée le 13/12/2026 : la **capacité** de la vente est lue dans `EvenementPublie` (vente complète). L'ouverture et le débit restent réglés par l'appel provisoire : champ à ajouter au contrat avec P1 |
+| D-014 | **Configuration de la vente dans la File par un appel provisoire** (`PUT /files/{id}/vente`), sans vérifier que l'organisateur possède l'événement | Prudente, délibérée | 008, 016 | Un organisateur administrateur pourrait régler l'ouverture ou le débit de la vente d'un autre (scénario S-3) | Remplacer par la lecture de l'événement `EvenementPublie` du Cœur, une fois les contrats v1 écrits avec P1 | **Remboursée** le 15/12/2026 (voir plus bas) |
 | D-015 | **Secrets de la File générés au démarrage** : clé de signature des jetons d'admission (`FILE_JETON_CLE_PRIVEE_PEM`) et secret des défis ALTCHA (`ALTCHA_SECRET`), s'ils sont vides | Prudente, délibérée | 011, 012 | Après un redémarrage de la File, les jetons et les défis émis avant deviennent invalides ; impossible de lancer plusieurs instances | Fournir les deux secrets par variables d'environnement avant de lancer plusieurs instances (test de charge) | **En partie remboursée** le 13/12/2026 : secrets lisibles dans un fichier (`*_FICHIER`, secrets Docker), fournis par la surcouche du test de charge. Le Compose de démonstration garde des secrets générés au démarrage (une seule instance) |
 | D-016 | **Plan de salle lu dans PostgreSQL derrière un cache de 2 s en mémoire** (`GET /evenements/{id}/plan`), au lieu de la projection prévue par l'ADR 015 | Prudente, délibérée | 014, 015 | Au pic, chaque instance du Cœur lit la base qui protège le stock jusqu'à une fois toutes les 2 s par vente ; les disponibilités affichées peuvent avoir 2 s de retard (sans effet sur la cohérence : le blocage reste atomique) | Lire les disponibilités dans la projection du Catalogue (ADR 014) quand elle portera les places ; mesurer la charge réelle au test de charge | Ouverte |
 | D-017 | **Une seule place par réservation** | Prudente, délibérée | 003 | Un acheteur qui veut deux places passe deux fois par le blocage et le paiement ; aucune limite de places par acheteur n'est appliquée (point chaud n° 2 de l'Event Storming) | Décider la limite par acheteur à l'Event Storming, puis bloquer plusieurs places dans la même transaction | Ouverte |
@@ -68,6 +68,18 @@
   leurs places (rangs de 100 en placement numéroté) ; `ON CONFLICT DO NOTHING` sur la catégorie
   rend l'opération idempotente, y compris avec la vente de démonstration chargée au démarrage. Les
   prix suivent `TarifModifie`. Limite inscrite en D-032.
+- **D-014** (configuration de la vente par un appel provisoire) : remboursée le 15/12/2026.
+  L'organisateur fixe l'**ouverture de la vente** sur son événement (facultative : sinon, à la
+  publication ; avant le spectacle ; plus modifiable une fois la vente ouverte). Elle part dans
+  `EvenementPublie` / `EvenementModifie` (champ `ouvertureVenteLe`, contrat AsyncAPI 0.3.0, ajout
+  compatible). La File ouvre la vente d'elle-même, en une opération atomique avec la capacité et
+  seulement pour une version plus récente, au débit par défaut `DEBIT_PAR_DEFAUT` (200, ADR 008)
+  sauf si un débit a déjà été réglé. Le `PUT /files/{id}/vente` reste pour régler le débit pendant
+  la vente, mais **seulement pour une vente annoncée par le Cœur et de l'organisation du jeton**
+  (sinon 404, même réponse qu'une vente inconnue : S-3). Conséquence visible : après un
+  `docker compose up` neuf, les ventes de démonstration sont ouvertes sans aucun appel manuel. Le
+  réglage du débit reste à l'organisateur administrateur (décision inchangée) ; le confier à
+  l'exploitant serait un nouvel ADR. Contrat et code de la File à relire par P2.
 - **D-020** (Outbox jamais purgée) : remboursée le 09/12/2026. Chaque module purge son Outbox toutes
   les heures (`PURGE_OUTBOX_INTERVALLE_MS`), par lots de 500 et `SKIP LOCKED`, des seules lignes
   publiées depuis plus de 7 jours (rétention de Redpanda, ADR 006) ; une ligne non publiée n'est

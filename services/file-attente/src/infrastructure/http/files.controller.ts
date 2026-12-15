@@ -41,8 +41,9 @@ export class FilesController {
   ) {}
 
   /**
-   * Configure la vente : ouverture et débit d'admission (ADR 008).
-   * Provisoire : sera alimenté par l'événement EvenementPublie du Cœur (contrats v1).
+   * Règle la vente à la main : ouverture et débit d'admission (ADR 008). L'ouverture arrive
+   * normalement dans EvenementPublie du Cœur ; cet appel sert à changer le débit pendant la vente.
+   * Seulement pour une vente de son organisation, déjà annoncée par le Cœur (S-3, fin de D-014).
    */
   @Put("vente")
   @HttpCode(204)
@@ -50,6 +51,7 @@ export class FilesController {
   async configurer(
     @Param("evenementId") evenementId: string,
     @Body() corps: unknown,
+    @Req() requete: RequeteAuthentifiee,
   ): Promise<void> {
     const id = this.valider(evenementId);
     const vente = schemaVente.safeParse(corps);
@@ -59,11 +61,15 @@ export class FilesController {
         erreurs: vente.error.issues.map((i) => ({ champ: i.path.join("."), message: i.message })),
       });
     }
-    await this.file.configurerVente({
-      evenementId: id,
-      ouvertureLe: new Date(vente.data.ouvertureLe),
-      debitParSeconde: vente.data.debitParSeconde,
-    });
+    const organisationId = requete.utilisateur.organisationId;
+    if (!organisationId) throw new ForbiddenException("Compte sans organisation");
+    await this.gererVenteInconnue(() =>
+      this.file.configurerVentePour(organisationId, {
+        evenementId: id,
+        ouvertureLe: new Date(vente.data.ouvertureLe),
+        debitParSeconde: vente.data.debitParSeconde,
+      }),
+    );
   }
 
   /** Défi ALTCHA à résoudre par le navigateur avant d'entrer dans la file (ADR 012). */

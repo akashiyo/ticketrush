@@ -41,7 +41,8 @@ const entetes = (jeton) => ({
 
 /**
  * Ouvre la vente dans la File, maintenant, au débit DEBIT (à appeler dans setup()).
- * Provisoire : la File lira l'ouverture dans EvenementPublie (dette D-014).
+ * La File ouvre déjà la vente d'elle-même (EvenementPublie) ; ce réglage fixe l'ouverture et le débit
+ * du test. Le jeton d'organisateur porte l'organisation de la vente (S-3).
  */
 export function configurerVente(evenementId) {
   const reponse = http.put(

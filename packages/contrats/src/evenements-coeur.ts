@@ -46,6 +46,12 @@ export interface EtatEvenement {
   genre?: string;
   salle: { salleId: Uuid; nom: string; ville: string };
   debutLe: DateIso;
+  /**
+   * Ouverture de la vente, fixée par l'organisateur (avant `debutLe`) : la File ouvre la vente à
+   * cet instant (ADR 008, fin de D-014). Toujours émis par le Cœur depuis le contrat 0.3.0 ;
+   * facultatif pour lire les messages plus anciens.
+   */
+  ouvertureVenteLe?: DateIso;
   categories: Categorie[];
   devise: Devise;
   /** + 1 à chaque modification ; une version plus ancienne est ignorée (ADR 014). */

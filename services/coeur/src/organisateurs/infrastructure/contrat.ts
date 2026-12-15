@@ -10,6 +10,7 @@ export function etatPublic(e: Evenement): EtatEvenement {
     ...(e.genre ? { genre: e.genre } : {}),
     salle: { salleId: e.salle.id, nom: e.salle.nom, ville: e.salle.ville },
     debutLe: e.debutLe.toISOString(),
+    ...(e.ouvertureVenteLe ? { ouvertureVenteLe: e.ouvertureVenteLe.toISOString() } : {}),
     categories: e.tarifs.map((t) => ({
       categorieId: t.id,
       libelle: t.libelle,

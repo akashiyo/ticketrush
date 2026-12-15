@@ -22,7 +22,11 @@ type Transaction = Parameters<Parameters<NodePgDatabase["transaction"]>[0]>[0];
 const ROLE_APPLICATIF = "organisateurs_app";
 
 /** Ce qu'on écrit au journal : l'événement tel qu'il est, dates en clair. */
-const instantane = (e: Evenement) => ({ ...e, debutLe: e.debutLe.toISOString() });
+const instantane = (e: Evenement) => ({
+  ...e,
+  debutLe: e.debutLe.toISOString(),
+  ouvertureVenteLe: e.ouvertureVenteLe?.toISOString() ?? null,
+});
 
 /**
  * Les événements des organisateurs dans PostgreSQL, isolés par la Row-Level Security (ADR 016).
@@ -75,6 +79,7 @@ export class DepotEvenementsPostgres implements DepotEvenements {
         genre: e.genre,
         salleId: e.salle.id,
         debutLe: e.debutLe,
+        ouvertureVenteLe: e.ouvertureVenteLe,
         statut: e.statut,
         version: e.version,
       });
@@ -106,6 +111,7 @@ export class DepotEvenementsPostgres implements DepotEvenements {
           artiste: apres.artiste,
           genre: apres.genre,
           debutLe: apres.debutLe,
+          ouvertureVenteLe: apres.ouvertureVenteLe,
           statut: apres.statut,
           version: apres.version,
         })
@@ -179,6 +185,7 @@ export class DepotEvenementsPostgres implements DepotEvenements {
       genre: e.genre,
       salle: s,
       debutLe: e.debutLe,
+      ouvertureVenteLe: e.ouvertureVenteLe,
       statut: e.statut,
       version: e.version,
       tarifs: tarifs

@@ -84,8 +84,9 @@ export const REDIS = Symbol("Redis");
     },
     {
       provide: SuiviStock,
-      useFactory: (depot: DepotFile) => new SuiviStock(depot),
-      inject: [DEPOT_FILE],
+      useFactory: (depot: DepotFile, config: Config) =>
+        new SuiviStock(depot, config.debitParDefaut),
+      inject: [DEPOT_FILE, CONFIG],
     },
     MetriquesFile,
     AdmissionWorker,

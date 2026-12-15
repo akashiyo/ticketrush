@@ -41,6 +41,19 @@ export class FileAttente {
   }
 
   /**
+   * Réglage manuel d'une vente par un organisateur (débit pendant la vente, ADR 008) : seulement
+   * pour une vente annoncée par le Cœur et appartenant à son organisation. Sinon, même réponse
+   * qu'une vente inconnue, pour ne rien révéler des ventes des autres (scénario S-3, fin de D-014).
+   */
+  async configurerVentePour(organisationId: string, vente: Vente): Promise<void> {
+    const proprietaire = await this.depot.proprietaire(vente.evenementId);
+    if (proprietaire === null || proprietaire !== organisationId) {
+      throw new VenteInconnueErreur(vente.evenementId);
+    }
+    await this.depot.configurerVente(vente);
+  }
+
+  /**
    * Entrée dans la file. Idempotente : un acheteur déjà présent ou déjà admis garde
    * sa place, quel que soit le nombre d'onglets ou d'appareils (accès en double).
    */

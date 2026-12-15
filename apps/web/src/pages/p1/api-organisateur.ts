@@ -27,6 +27,8 @@ export interface EvenementOrganisateur {
   genre: string | null;
   salle: { id: string; nom: string; ville: string };
   debutLe: string;
+  /** Ouverture de la vente dans la file d'attente ; null pour un brouillon sans ouverture. */
+  ouvertureVenteLe: string | null;
   statut: "brouillon" | "publie";
   version: number;
   tarifs: Tarif[];
@@ -51,6 +53,8 @@ export interface NouvelEvenement {
   artiste: string | null;
   salleId: string;
   debutLe: string;
+  /** Absente (null) : la vente ouvre à la publication. */
+  ouvertureVenteLe: string | null;
   tarifs: Omit<Tarif, "id">[];
 }
 

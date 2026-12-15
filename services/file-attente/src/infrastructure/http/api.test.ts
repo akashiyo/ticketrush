@@ -3,21 +3,24 @@ import "reflect-metadata";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { createLocalJWKSet, exportJWK, generateKeyPair, jwtVerify, SignJWT } from "jose";
+import { TOPIC_CATALOGUE } from "@ticketrush/contrats";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { AppModule } from "../../app.module.js";
 import { FileAttente } from "../../application/file-attente.js";
+import { SuiviStock } from "../../application/suivi-stock.js";
 import { demarrerRedis } from "../../test/redis-de-test.js";
 import { resoudreDefi } from "../../test/resoudre-defi.js";
 import { AUDIENCE_RESERVATION } from "../signataire-jose.js";
 import { creerVerificateur, VERIFICATEUR_JETON } from "./authentification.js";
 
 const EMETTEUR_KEYCLOAK = "http://keycloak-test/realms/ticketrush";
+const ORGANISATION = "org-1";
 
 let app: INestApplication;
 let arreterRedis: () => Promise<void>;
-let jetonKeycloak: (sub: string, roles: string[]) => Promise<string>;
+let jetonKeycloak: (sub: string, roles: string[], organisation?: string) => Promise<string>;
 
 beforeAll(async () => {
   const redis = await demarrerRedis();
@@ -29,8 +32,8 @@ beforeAll(async () => {
   // Une paire de clés de test remplace Keycloak : les jetons sont vraiment signés et vérifiés.
   const { publicKey, privateKey } = await generateKeyPair("RS256");
   const jwk = { ...(await exportJWK(publicKey)), kid: "kc-test", alg: "RS256" };
-  jetonKeycloak = (sub, roles) =>
-    new SignJWT({ realm_access: { roles } })
+  jetonKeycloak = (sub, roles, organisation = ORGANISATION) =>
+    new SignJWT({ realm_access: { roles }, organisation_id: organisation })
       .setProtectedHeader({ alg: "RS256", kid: "kc-test" })
       .setIssuer(EMETTEUR_KEYCLOAK)
       .setAudience("ticketrush-api")
@@ -72,11 +75,34 @@ const entrer = async (evenementId: string, jeton: string) =>
     .post(`/files/${evenementId}/entrer`)
     .auth(jeton, { type: "bearer" })
     .send({ altcha: await preuve(jeton) });
-const configurer = async (evenementId: string, ouvertureLe: Date, debitParSeconde = 10) =>
+/** Le Cœur annonce la vente (EvenementPublie, sans ouverture) : la File connaît son organisation. */
+const annoncer = (evenementId: string, organisationId = ORGANISATION) =>
+  app.get(SuiviStock).traiter(
+    TOPIC_CATALOGUE,
+    JSON.stringify({
+      id: `pub-${evenementId}`,
+      type: "EvenementPublie",
+      evenementId,
+      organisationId,
+      donnees: { categories: [{ capacite: 1000 }], versionEvenement: 1 },
+    }),
+  );
+const regler = async (
+  evenementId: string,
+  ouvertureLe: Date,
+  debitParSeconde = 10,
+  organisation = ORGANISATION,
+) =>
   http()
     .put(`/files/${evenementId}/vente`)
-    .auth(await jetonKeycloak("orga-1", ["acheteur", "organisateur-admin"]), { type: "bearer" })
+    .auth(await jetonKeycloak("orga-1", ["acheteur", "organisateur-admin"], organisation), {
+      type: "bearer",
+    })
     .send({ ouvertureLe: ouvertureLe.toISOString(), debitParSeconde });
+const configurer = async (evenementId: string, ouvertureLe: Date, debitParSeconde = 10) => {
+  await annoncer(evenementId);
+  return regler(evenementId, ouvertureLe, debitParSeconde);
+};
 
 describe("File d'attente — API", () => {
   it("répond sur /sante et publie sa clé publique, sans authentification", async () => {
@@ -113,6 +139,13 @@ describe("File d'attente — API", () => {
       "ouvertureLe",
       "debitParSeconde",
     ]);
+  });
+
+  it("réserve le réglage d'une vente à son organisation, et aux ventes annoncées (S-3, D-014)", async () => {
+    await annoncer("concert-alpha");
+    await regler("concert-alpha", new Date(), 10, "org-2").then((r) => expect(r.status).toBe(404));
+    await regler("concert-jamais-annonce", new Date()).then((r) => expect(r.status).toBe(404));
+    await regler("concert-alpha", new Date()).then((r) => expect(r.status).toBe(204));
   });
 
   it("répond 404 pour une vente non configurée", async () => {

@@ -49,6 +49,11 @@ export interface Evenement {
   genre: string | null;
   salle: Salle;
   debutLe: Date;
+  /**
+   * Ouverture de la vente dans la File d'attente (ADR 008, fin de D-014). Null pour un brouillon
+   * qui n'en a pas encore : la publication la fixe alors à l'instant de la publication.
+   */
+  ouvertureVenteLe: Date | null;
   /** Un brouillon est invisible du public ; un événement publié est au catalogue. */
   statut: "brouillon" | "publie";
   /** + 1 à chaque changement : les consommateurs ignorent une version plus ancienne. */
@@ -95,6 +100,7 @@ export interface NouvelEvenement {
   genre: string | null;
   salle: Salle;
   debutLe: Date;
+  ouvertureVenteLe: Date | null;
   tarifs: Omit<Tarif, "id">[];
 }
 
@@ -103,6 +109,7 @@ export interface ModificationInformations {
   artiste?: string | null;
   genre?: string | null;
   debutLe?: Date;
+  ouvertureVenteLe?: Date;
 }
 
 function verifierTitre(titre: string): void {
@@ -114,6 +121,14 @@ function verifierTitre(titre: string): void {
 function verifierDate(debutLe: Date, maintenant: Date): void {
   if (Number.isNaN(debutLe.getTime()) || debutLe <= maintenant) {
     throw new RegleNonRespectee("La date de l'événement doit être dans le futur");
+  }
+}
+
+/** La vente ouvre avant le spectacle. */
+function verifierOuverture(ouvertureVenteLe: Date | null, debutLe: Date): void {
+  if (ouvertureVenteLe === null) return;
+  if (Number.isNaN(ouvertureVenteLe.getTime()) || ouvertureVenteLe >= debutLe) {
+    throw new RegleNonRespectee("La vente doit ouvrir avant la date de l'événement");
   }
 }
 
@@ -133,6 +148,7 @@ export function creerBrouillon(
 ): Evenement {
   verifierTitre(donnees.titre);
   verifierDate(donnees.debutLe, maintenant);
+  verifierOuverture(donnees.ouvertureVenteLe, donnees.debutLe);
   if (donnees.tarifs.length < 1 || donnees.tarifs.length > 10) {
     throw new RegleNonRespectee("Un événement a entre 1 et 10 catégories de places");
   }
@@ -151,13 +167,18 @@ export function creerBrouillon(
     genre: donnees.genre,
     salle: donnees.salle,
     debutLe: donnees.debutLe,
+    ouvertureVenteLe: donnees.ouvertureVenteLe,
     statut: "brouillon",
     version: 1,
     tarifs: donnees.tarifs.map((t) => ({ ...t, id: nouvelId() })),
   };
 }
 
-/** Titre, artiste, genre, date. Un événement publié annonce son nouvel état au catalogue. */
+/**
+ * Titre, artiste, genre, date, ouverture de la vente. Un événement publié annonce son nouvel état
+ * au catalogue et à la File. Une vente déjà ouverte garde son ouverture : la file d'attente en
+ * dépend (tirage au sort avant, premier arrivé premier servi après, ADR 008).
+ */
 export function modifierInformations(
   evenement: Evenement,
   modification: ModificationInformations,
@@ -165,6 +186,18 @@ export function modifierInformations(
 ): Changement {
   if (modification.titre !== undefined) verifierTitre(modification.titre);
   if (modification.debutLe !== undefined) verifierDate(modification.debutLe, maintenant);
+  if (modification.ouvertureVenteLe !== undefined) {
+    const ouverte =
+      evenement.statut === "publie" &&
+      evenement.ouvertureVenteLe !== null &&
+      evenement.ouvertureVenteLe <= maintenant;
+    if (ouverte)
+      throw new RegleNonRespectee("La vente est déjà ouverte : son ouverture ne change plus");
+  }
+  verifierOuverture(
+    modification.ouvertureVenteLe ?? evenement.ouvertureVenteLe,
+    modification.debutLe ?? evenement.debutLe,
+  );
   return {
     evenement: {
       ...evenement,
@@ -203,8 +236,11 @@ export function changerPrix(
 export function publier(evenement: Evenement, maintenant: Date): Changement {
   if (evenement.statut === "publie") throw new RegleNonRespectee("L'événement est déjà publié");
   verifierDate(evenement.debutLe, maintenant);
+  // Sans ouverture fixée, la vente ouvre dès la publication.
+  const ouvertureVenteLe = evenement.ouvertureVenteLe ?? maintenant;
+  verifierOuverture(ouvertureVenteLe, evenement.debutLe);
   return {
-    evenement: { ...evenement, statut: "publie", version: evenement.version + 1 },
+    evenement: { ...evenement, ouvertureVenteLe, statut: "publie", version: evenement.version + 1 },
     publication: "EvenementPublie",
   };
 }

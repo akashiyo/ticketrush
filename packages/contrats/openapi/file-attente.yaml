@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: TicketRush — file d'attente virtuelle
-  version: 1.0.0
+  version: 1.1.0
   description: |
     API de la File d'attente (ADR 008, 009, 011, 012). Fournisseur : P2. Consommateurs :
     l'application web (salle d'attente), le test de charge, et le Cœur, qui lit la clé publique
@@ -25,8 +25,12 @@ paths:
   /files/{evenementId}/vente:
     put:
       operationId: configurerVente
-      summary: Configure l'ouverture et le débit d'admission d'une vente
-      description: Provisoire (dette D-014) ; sera alimenté par l'événement EvenementPublie du Cœur. Rôle organisateur-admin.
+      summary: Règle à la main l'ouverture et le débit d'admission d'une vente
+      description: |
+        La File ouvre normalement la vente d'elle-même, à l'ouverture annoncée dans EvenementPublie
+        du Cœur, au débit par défaut (dette D-014 remboursée). Cet appel sert à changer le débit
+        pendant la vente. Rôle organisateur-admin, et seulement pour une vente déjà annoncée par le
+        Cœur et appartenant à l'organisation du jeton (claim organisation_id, scénario S-3).
       parameters:
         - $ref: "#/components/parameters/EvenementId"
       requestBody:
@@ -53,6 +57,9 @@ paths:
         "401":
           $ref: "#/components/responses/Erreur"
         "403":
+          $ref: "#/components/responses/Erreur"
+        "404":
+          # Vente inconnue, ou d'une autre organisation : même réponse (S-3).
           $ref: "#/components/responses/Erreur"
 
   /files/{evenementId}/defi:

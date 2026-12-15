@@ -38,6 +38,7 @@ const demande = {
   genre: null,
   salleId: "salle",
   debutLe: new Date("2027-01-01"),
+  ouvertureVenteLe: null,
   tarifs: [{ libelle: "Fosse", placement: "libre" as const, capacite: 100, prixCentimes: 4500 }],
 };
 

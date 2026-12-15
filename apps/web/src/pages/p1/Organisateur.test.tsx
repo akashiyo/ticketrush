@@ -16,6 +16,7 @@ const brouillon: EvenementOrganisateur = {
   genre: null,
   salle: { id: "s", nom: "Arène du Lac", ville: "Lyon" },
   debutLe: "2027-03-12T19:00:00.000Z",
+  ouvertureVenteLe: null,
   statut: "brouillon",
   version: 1,
   tarifs: [{ id: "t", libelle: "Fosse", placement: "libre", capacite: 3000, prixCentimes: 4500 }],

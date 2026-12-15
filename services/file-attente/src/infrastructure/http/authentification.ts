@@ -21,6 +21,8 @@ const journalCles = new Logger("ClesKeycloak");
 export interface Utilisateur {
   id: string;
   roles: string[];
+  /** Organisation d'un organisateur (claim `organisation_id`, ADR 016) ; null sinon. */
+  organisationId: string | null;
 }
 
 export type VerificateurJeton = (jeton: string) => Promise<JWTPayload>;
@@ -74,7 +76,9 @@ export function ExigerRole(role: string): Type<CanActivate> {
       if (!contenu.sub || !roles.includes(role)) {
         throw new ForbiddenException(`Rôle « ${role} » requis`);
       }
-      requete.utilisateur = { id: contenu.sub, roles };
+      const organisationId =
+        typeof contenu.organisation_id === "string" ? contenu.organisation_id : null;
+      requete.utilisateur = { id: contenu.sub, roles, organisationId };
       return true;
     }
   }

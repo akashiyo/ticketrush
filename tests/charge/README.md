@@ -57,8 +57,10 @@ La surcouche fournit aussi à la File des secrets fixes (dette D-015) : elle peu
 - `obtenirAdmission(evenementId)` → `{ jetonKeycloak, jetonAcces }` quand l'acheteur virtuel est
   admis (`null` sinon) : son jeton Keycloak (rôle `acheteur`) et le jeton d'accès remis par la File ;
 - `jetonPourSetup()` → un jeton Keycloak d'acheteur, pour lire le plan de salle une fois au début ;
-- `configurerVente(evenementId)` → ouvre la vente dans la File, au débit `DEBIT` (200 par défaut),
-  dans `setup()` (provisoire, dette D-014).
+- `configurerVente(evenementId)` → ouvre la vente maintenant, au débit `DEBIT` (200 par défaut),
+  dans `setup()`. La File ouvre déjà la vente de démo d'elle-même (`EvenementPublie`) ; cet appel
+  fixe l'ouverture et le débit du test. Le jeton d'organisateur porte l'organisation de la vente de
+  démo, seule autorisée à la régler (S-3).
 
 ## La preuve de zéro survente
 

@@ -37,12 +37,17 @@ function signer(contenu) {
 }
 
 const maintenant = Math.floor(Date.now() / 1000);
-const jeton = (sub, roles) =>
+// Organisation de la vente de démonstration (Alpha Productions, services/coeur/src/commun/vente-demo.ts) :
+// la File ne laisse régler une vente qu'à son organisation (S-3, fin de D-014).
+const ORGANISATION_DEMO = "6f1c3a52-8d2e-4b7a-9c41-1a2b3c4d5e01";
+
+const jeton = (sub, roles, organisation) =>
   signer({
     iss: EMETTEUR,
     aud: AUDIENCE,
     sub,
     realm_access: { roles },
+    ...(organisation ? { organisation_id: organisation } : {}),
     iat: maintenant,
     exp: maintenant + DUREE_SEC,
   });
@@ -58,7 +63,11 @@ writeFileSync(
   join(sortie, "jetons.json"),
   JSON.stringify({
     emetteur: EMETTEUR,
-    organisateur: jeton("organisateur-charge", ["acheteur", "organisateur-admin"]),
+    organisateur: jeton(
+      "organisateur-charge",
+      ["acheteur", "organisateur-admin"],
+      ORGANISATION_DEMO,
+    ),
     acheteurs: Array.from({ length: nombre }, (_, i) =>
       jeton(`acheteur-charge-${i + 1}`, ["acheteur"]),
     ),

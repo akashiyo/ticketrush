@@ -21,6 +21,8 @@ export interface Config {
   kafkaBrokers: string[];
   /** Intervalle de publication des mesures de la file ; 0 désactive la publication. */
   mesuresIntervalleMs: number;
+  /** Débit d'une vente ouverte par EvenementPublie, tant qu'aucun n'est réglé (ADR 008). */
+  debitParDefaut: number;
   /** Intervalle entre deux tours d'admission ; 0 désactive le worker. */
   admissionIntervalleMs: number;
   /** Preuve de travail ALTCHA exigée à l'entrée de la file (ADR 012). */
@@ -50,6 +52,7 @@ export function lireConfig(env: NodeJS.ProcessEnv = process.env): Config {
     kafkaBrokers: (env.KAFKA_BROKERS ?? "").split(",").filter(Boolean),
     mesuresIntervalleMs: Number(env.MESURES_INTERVALLE_MS ?? 1000),
     admissionIntervalleMs: Number(env.ADMISSION_INTERVALLE_MS ?? 1000),
+    debitParDefaut: Number(env.DEBIT_PAR_DEFAUT ?? 200),
     // Désactivable uniquement par une valeur explicite (mode de test de charge, ADR 012).
     altchaActif: env.ALTCHA_ACTIF !== "false",
     altchaSecret: secret(env, "ALTCHA_SECRET"),

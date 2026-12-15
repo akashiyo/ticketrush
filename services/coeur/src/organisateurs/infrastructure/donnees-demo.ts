@@ -24,8 +24,17 @@ const AUDITORIUM = {
 };
 export const SALLES_DEMO = [ARENE, HANGAR, PALAIS, AUDITORIUM];
 
-const publie = (e: Omit<Evenement, "organisationId" | "statut" | "version">): Evenement => ({
+/**
+ * Ouverture des ventes de démonstration, déjà passée : dès le premier `docker compose up`, la File
+ * les ouvre et un acheteur peut entrer dans la file puis réserver (fin de D-014).
+ */
+const OUVERTURE_DEMO = new Date("2026-12-01T09:00:00.000Z");
+
+const publie = (
+  e: Omit<Evenement, "organisationId" | "statut" | "version" | "ouvertureVenteLe">,
+): Evenement => ({
   ...e,
+  ouvertureVenteLe: OUVERTURE_DEMO,
   organisationId: VENTE_DEMO.organisationId,
   statut: "publie",
   version: 1,
@@ -155,6 +164,7 @@ export async function chargerOrganisateursDemo(db: NodePgDatabase): Promise<bool
         genre: e.genre,
         salleId: e.salle.id,
         debutLe: e.debutLe,
+        ouvertureVenteLe: e.ouvertureVenteLe,
         statut: e.statut,
         version: e.version,
       });
