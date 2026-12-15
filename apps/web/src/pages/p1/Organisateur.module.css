@@ -1,0 +1,134 @@
+/* Espace organisateur (P1) : événements en cartes, formulaire de création, journal d'audit. */
+
+.barre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.barre h2 {
+  margin: 0;
+}
+
+.evenements {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  gap: 1rem;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1.5rem;
+}
+
+.evenement {
+  display: grid;
+  gap: 0.4rem;
+  align-content: start;
+  padding: 1.25rem;
+  border-radius: var(--rayon);
+  border: 1px solid var(--bordure);
+  border-top: 4px solid var(--lavande-300);
+  background: var(--fond);
+}
+
+.evenement[data-statut="publie"] {
+  border-top-color: var(--violet);
+}
+
+.titre {
+  font-size: 1.05rem;
+}
+
+.lieu {
+  color: var(--encre-douce);
+  font-size: 0.9rem;
+}
+
+.ventes {
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  background: var(--lavande-50);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.categories {
+  display: grid;
+  gap: 0.4rem;
+  list-style: none;
+  padding: 0;
+  margin: 0.25rem 0;
+}
+
+.categories li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.publier {
+  justify-self: start;
+  margin-top: 0.25rem;
+}
+
+/* Formulaire : libellés à gauche, champs à droite. */
+.formulaire {
+  grid-template-columns: minmax(10rem, 16rem) minmax(0, 28rem);
+  align-items: center;
+  column-gap: 1.25rem;
+  row-gap: 0.75rem;
+  padding: 1.5rem;
+  border-radius: var(--rayon);
+  border: 1px solid var(--bordure);
+  background: var(--lavande-50);
+}
+
+.formulaire h2,
+.formulaire [role="alert"] {
+  grid-column: 1 / -1;
+  margin: 0 0 0.25rem;
+}
+
+.formulaire button {
+  grid-column: 2;
+  justify-self: start;
+}
+
+.journal {
+  display: grid;
+  gap: 0;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  overflow: hidden;
+}
+
+.journal li {
+  padding: 0.55rem 0.9rem;
+  border-bottom: 1px solid var(--bordure);
+  font-variant-numeric: tabular-nums;
+}
+
+.journal li:nth-child(even) {
+  background: var(--lavande-50);
+}
+
+.journal li:last-child {
+  border-bottom: none;
+}
+
+@media (max-width: 40rem) {
+  .formulaire {
+    grid-template-columns: 1fr;
+  }
+  .formulaire button {
+    grid-column: 1;
+  }
+}

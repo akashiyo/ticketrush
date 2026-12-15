@@ -1,4 +1,4 @@
-import { createBrowserRouter, Link, Outlet, RouterProvider } from "react-router";
+import { createBrowserRouter, Link, NavLink, Outlet, RouterProvider } from "react-router";
 
 import { useAuth } from "../auth/auth";
 import { Catalogue } from "../pages/p1/Catalogue";
@@ -43,28 +43,53 @@ export function Application() {
 
 function Gabarit() {
   const { utilisateur, seConnecter, seDeconnecter } = useAuth();
+  const nom = utilisateur
+    ? String(utilisateur.profile.given_name ?? utilisateur.profile.preferred_username ?? "")
+    : "";
   return (
     <>
       <header className="entete">
-        <Link to="/" className="marque">
-          TicketRush
-        </Link>
-        {utilisateur ? (
-          <span>
-            {utilisateur.profile.given_name ?? utilisateur.profile.preferred_username}{" "}
-            <button type="button" onClick={() => void seDeconnecter()}>
-              Se déconnecter
-            </button>
-          </span>
-        ) : (
-          <button type="button" onClick={() => void seConnecter(window.location.pathname)}>
-            Se connecter
-          </button>
-        )}
+        <div className="entete-contenu">
+          <Link to="/" className="marque">
+            <span className="marque-logo" aria-hidden="true">
+              ✦
+            </span>
+            TicketRush
+          </Link>
+          <nav className="navigation" aria-label="Navigation principale">
+            <NavLink to="/" end>
+              Concerts et événements
+            </NavLink>
+            <NavLink to="/organisateur">Espace organisateur</NavLink>
+          </nav>
+          {utilisateur ? (
+            <span className="compte">
+              <span className="avatar" aria-hidden="true">
+                {nom.slice(0, 1)}
+              </span>
+              {nom}{" "}
+              <button type="button" onClick={() => void seDeconnecter()}>
+                Se déconnecter
+              </button>
+            </span>
+          ) : (
+            <span className="compte">
+              <button type="button" onClick={() => void seConnecter(window.location.pathname)}>
+                Se connecter
+              </button>
+            </span>
+          )}
+        </div>
       </header>
       <main>
         <Outlet />
       </main>
+      <footer className="pied">
+        <div className="pied-contenu">
+          <span>© 2026 TicketRush — billetterie de démonstration (projet ESGI)</span>
+          <span>Paiement simulé · aucune donnée bancaire réelle</span>
+        </div>
+      </footer>
     </>
   );
 }

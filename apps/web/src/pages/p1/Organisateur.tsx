@@ -10,7 +10,7 @@ import {
   useApiOrganisateur,
 } from "./api-organisateur";
 import { dateLongue, euros } from "./Catalogue";
-import styles from "./Catalogue.module.css";
+import styles from "./Organisateur.module.css";
 import { IndicateurVente } from "./EtatVente";
 
 function messageErreur(erreur: Error): string {
@@ -65,12 +65,14 @@ function Tableau() {
   return (
     <>
       {erreur && <p role="alert">{messageErreur(erreur)}</p>}
-      <h2>Vos événements</h2>
-      <p>
-        <Link to="/organisateur/direct">Suivre les ventes en direct</Link>
-      </p>
+      <div className={styles.barre}>
+        <h2>Vos événements</h2>
+        <Link to="/organisateur/direct" className="bouton bouton-secondaire">
+          Suivre les ventes en direct
+        </Link>
+      </div>
       {evenements.data.length === 0 && <p>Aucun événement pour le moment.</p>}
-      <ul className={styles.resultats}>
+      <ul className={styles.evenements}>
         {evenements.data.map((e) => (
           <LigneEvenement
             key={e.id}
@@ -83,7 +85,7 @@ function Tableau() {
       <NouvelEvenementFormulaire surCreation={rafraichir} />
       <h2>Journal d'audit</h2>
       {journal.data && (
-        <ul>
+        <ul className={styles.journal}>
           {journal.data.slice(0, 20).map((l, i) => (
             <li key={i} className="remarque">
               {new Date(l.le).toLocaleString("fr-FR")} — {l.utilisateurId} : {l.action}
@@ -105,11 +107,11 @@ function LigneEvenement({
   surPrix: (tarifId: string, prixCentimes: number) => void;
 }) {
   return (
-    <li>
-      <strong>
+    <li className={styles.evenement} data-statut={e.statut}>
+      <strong className={styles.titre}>
         {e.titre} {e.statut === "brouillon" ? "(brouillon)" : "(publié)"}
       </strong>
-      <span>
+      <span className={styles.lieu}>
         {e.salle.nom}, {e.salle.ville} — {dateLongue(e.debutLe)}
       </span>
       {e.statut === "publie" ? (
@@ -121,7 +123,7 @@ function LigneEvenement({
         </span>
       )}
       {e.ventes && (
-        <span>
+        <span className={styles.ventes}>
           Ventes : {e.ventes.vendues} / {e.ventes.places} places, {e.ventes.bloquees} en cours de
           paiement, recette {euros(e.ventes.recetteCentimes)}
         </span>
@@ -143,7 +145,7 @@ function LigneEvenement({
         ))}
       </ul>
       {e.statut === "brouillon" && (
-        <button type="button" onClick={surPublication}>
+        <button type="button" className={`bouton ${styles.publier}`} onClick={surPublication}>
           Publier « {e.titre} »
         </button>
       )}
@@ -188,7 +190,7 @@ function NouvelEvenementFormulaire({ surCreation }: { surCreation: () => void })
   };
 
   return (
-    <form onSubmit={creer} aria-labelledby="titre-nouvel-evenement">
+    <form onSubmit={creer} aria-labelledby="titre-nouvel-evenement" className={styles.formulaire}>
       <h2 id="titre-nouvel-evenement">Nouvel événement (brouillon)</h2>
       {creation.isError && <p role="alert">{messageErreur(creation.error)}</p>}
       <label htmlFor="nouveau-titre">Titre</label>

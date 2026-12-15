@@ -1,7 +1,7 @@
 /* Styles de la page de réservation (P1), limités à cette page (module CSS). */
 
 .categorie {
-  border-top: 1px solid #e3e6ea;
+  border-top: 1px solid var(--bordure);
   padding-top: 1rem;
   margin-top: 1rem;
 }
@@ -17,34 +17,48 @@
 .nomRang {
   width: 1.5rem;
   font-weight: 600;
-  color: #5a6475;
+  color: var(--encre-douce);
 }
 
 .siege {
   width: 1.1rem;
   height: 1.1rem;
   padding: 0;
-  border-radius: 3px;
-  background: #2f7d4f;
+  border-radius: 4px 4px 2px 2px;
+  border: none;
+  background: var(--violet);
+}
+
+.siege:hover:not(:disabled) {
+  background: var(--violet-fonce);
+  transform: scale(1.15);
 }
 
 .siege:disabled {
-  background: #c9ced6;
+  background: var(--lavande-200);
   cursor: not-allowed;
 }
 
 .sieges {
   max-height: 22rem;
   overflow: auto;
+  padding: 0.75rem;
+  border-radius: 12px;
+  background: var(--lavande-50);
 }
 
 .compteur {
-  font-size: 1.4rem;
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--violet-fonce);
   font-variant-numeric: tabular-nums;
 }
 
 .billet {
-  border: 2px dashed #12213a;
-  border-radius: 8px;
-  padding: 1rem;
+  border: 2px dashed var(--violet);
+  border-radius: 16px;
+  padding: 1.25rem 1.5rem;
+  background:
+    radial-gradient(circle at 100% 0, var(--lavande-200) 0 3rem, transparent 3.1rem),
+    var(--lavande-50);
 }

@@ -1,83 +1,385 @@
-/* Styles de base, volontairement sobres : lisibles et accessibles. */
+/*
+ * Styles de base de TicketRush : une billetterie sobre et lisible.
+ * Palette : violet pastel très clair (surfaces), blanc cassé (fond), violet profond pour l'action
+ * (contraste AA avec le blanc), encre prune pour le texte. Les pages complètent par leurs modules CSS.
+ */
 :root {
+  /* Fonds */
+  --fond: #faf8f5; /* blanc cassé, jamais blanc pur */
+  --surface: #fdfcfa; /* cartes */
+  --lavande-50: #f6f3fd;
+  --lavande-100: #eee8fb;
+  --lavande-200: #e2d9f7;
+  --lavande-300: #cfc1f0;
+  /* Action et texte */
+  --violet: #5b3fa6; /* boutons, liens : 7:1 sur le blanc cassé */
+  --violet-fonce: #462e86;
+  --encre: #241d33;
+  --encre-douce: #5f5873;
+  --bordure: #e7e1f2;
+  /* États */
+  --succes: #1f6b3a;
+  --succes-fond: #dff3e6;
+  --alerte: #8a2a2a;
+  --alerte-fond: #fbe6e6;
+  --attention: #6b3f00;
+  --attention-fond: #fbeedd;
+
+  --rayon: 14px;
+  --ombre: 0 1px 2px rgb(36 29 51 / 0.05), 0 6px 20px rgb(91 63 166 / 0.08);
+  --largeur: 72rem;
+
   font-family:
+    "Inter",
     system-ui,
     -apple-system,
     "Segoe UI",
     Roboto,
     sans-serif;
-  line-height: 1.5;
-  color: #1d2430;
-  background: #f6f7f9;
+  line-height: 1.55;
+  color: var(--encre);
+  background: var(--fond);
+  -webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 
-.entete {
+#racine {
+  flex: 1;
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--encre);
+}
+
+h1 {
+  font-size: clamp(1.6rem, 2.5vw, 2.2rem);
+  margin: 0 0 0.75rem;
+}
+
+h2 {
+  font-size: 1.25rem;
+  margin: 1.75rem 0 0.75rem;
+}
+
+a {
+  color: var(--violet);
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--violet-fonce);
+}
+
+/* ---- En-tête ---- */
+
+.entete {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgb(250 248 245 / 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--bordure);
+}
+
+.entete-contenu {
+  display: flex;
   align-items: center;
-  padding: 0.75rem 1.5rem;
-  background: #12213a;
-  color: #fff;
+  gap: 2rem;
+  max-width: var(--largeur);
+  margin: 0 auto;
+  padding: 0.85rem 1.5rem;
 }
 
 .marque {
-  color: #fff;
-  font-weight: 700;
-  font-size: 1.2rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--encre);
+  font-weight: 800;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
   text-decoration: none;
 }
 
+.marque:hover {
+  color: var(--encre);
+}
+
+.marque-logo {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--lavande-300), var(--violet));
+  color: var(--fond);
+  font-size: 1rem;
+}
+
+.navigation {
+  display: flex;
+  gap: 1.25rem;
+  flex: 1;
+}
+
+.navigation a {
+  color: var(--encre-douce);
+  font-weight: 500;
+  text-decoration: none;
+  padding: 0.3rem 0;
+  border-bottom: 2px solid transparent;
+}
+
+.navigation a:hover,
+.navigation a[aria-current="page"] {
+  color: var(--encre);
+  border-bottom-color: var(--lavande-300);
+}
+
+.compte {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--encre-douce);
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--lavande-100);
+  color: var(--violet-fonce);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+/* ---- Contenu ---- */
+
 main {
-  max-width: 40rem;
-  margin: 2rem auto;
-  padding: 0 1rem;
+  flex: 1;
+  width: 100%;
+  max-width: var(--largeur);
+  margin: 0 auto;
+  padding: 2rem 1.5rem 3rem;
 }
 
 section {
-  background: #fff;
-  border-radius: 8px;
-  padding: 1.5rem;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
+  background: var(--surface);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  padding: 2rem;
+  box-shadow: var(--ombre);
 }
+
+/* Pages de parcours (file, réservation, accès) : une colonne centrée, plus lisible. */
+main > section {
+  max-width: 46rem;
+  margin-inline: auto;
+}
+
+/* Pages larges : espace organisateur et tableau de bord en direct. */
+main > section[aria-labelledby="titre-organisateur"],
+main > section[aria-labelledby="titre-direct"] {
+  max-width: none;
+}
+
+/* ---- Formulaires et boutons ---- */
 
 form {
   display: grid;
   gap: 0.5rem;
 }
 
-input {
-  padding: 0.5rem;
-  font-size: 1rem;
-  border: 1px solid #b8c0cc;
-  border-radius: 4px;
+label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--encre);
 }
 
-button {
-  padding: 0.5rem 1rem;
-  font-size: 1rem;
-  border: none;
-  border-radius: 4px;
-  background: #c8102e;
-  color: #fff;
+input,
+select {
+  padding: 0.65rem 0.8rem;
+  font: inherit;
+  color: var(--encre);
+  background: var(--fond);
+  border: 1px solid var(--lavande-300);
+  border-radius: 10px;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+input:hover,
+select:hover {
+  border-color: var(--violet);
+}
+
+button,
+.bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.65rem 1.25rem;
+  font: inherit;
+  font-weight: 600;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--violet);
+  color: var(--fond);
+  text-decoration: none;
   cursor: pointer;
+  transition:
+    background 0.15s,
+    transform 0.1s;
+}
+
+button:hover,
+.bouton:hover {
+  background: var(--violet-fonce);
+  color: var(--fond);
+}
+
+button:active,
+.bouton:active {
+  transform: translateY(1px);
+}
+
+button:disabled {
+  background: var(--lavande-200);
+  color: var(--encre-douce);
+  cursor: not-allowed;
+}
+
+/* Bouton secondaire : contour, pour les actions moins importantes. */
+.bouton-secondaire,
+.compte button,
+li button {
+  background: transparent;
+  color: var(--violet);
+  border-color: var(--lavande-300);
+}
+
+.bouton-secondaire:hover,
+.compte button:hover,
+li button:hover {
+  background: var(--lavande-50);
+  color: var(--violet-fonce);
+}
+
+li button {
+  padding: 0.3rem 0.85rem;
+  font-size: 0.85rem;
 }
 
 button:focus-visible,
 input:focus-visible,
+select:focus-visible,
 a:focus-visible {
-  outline: 3px solid #2c5d9e;
+  outline: 3px solid var(--lavande-300);
   outline-offset: 2px;
 }
 
+/* ---- Messages ---- */
+
+[role="alert"] {
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  background: var(--alerte-fond);
+  color: var(--alerte);
+  border: 1px solid #f1c9c9;
+}
+
+/* Un minuteur (role="timer") ou un statut ne sont pas des alertes : pas de fond. */
+p[role="status"] {
+  color: var(--encre-douce);
+}
+
+/* ---- Tableaux ---- */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: 0.6rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid var(--bordure);
+}
+
+thead th {
+  font-size: 0.85rem;
+  color: var(--encre-douce);
+  background: var(--lavande-50);
+}
+
+/* ---- Pied de page ---- */
+
+.pied {
+  border-top: 1px solid var(--bordure);
+  background: var(--lavande-50);
+  color: var(--encre-douce);
+  font-size: 0.9rem;
+}
+
+.pied-contenu {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: var(--largeur);
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+/* ---- Utilitaires partagés ---- */
+
 .position {
-  font-size: 1.5rem;
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--violet-fonce);
 }
 
 .remarque {
-  color: #5a6475;
+  color: var(--encre-douce);
   font-size: 0.9rem;
+}
+
+@media (max-width: 40rem) {
+  .navigation {
+    display: none;
+  }
+  .entete-contenu {
+    justify-content: space-between;
+    padding-inline: 1rem;
+  }
+  main {
+    padding-inline: 1rem;
+  }
+  section {
+    padding: 1.25rem;
+  }
 }
