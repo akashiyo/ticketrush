@@ -1,6 +1,6 @@
 # ADR 012 — Protection contre les robots et les doublons : preuve de travail ALTCHA et défense en profondeur
 
-Statut : Proposé (2026-11-24) · Responsable : P2
+Statut : Accepté (2026-12-15) · Responsable : P2
 
 ## Contexte
 
@@ -30,7 +30,7 @@ Aucune mesure ne suffit seule. Nous empilons **quatre couches indépendantes** (
 1. Le serveur délivre un défi signé (HMAC), avec une difficulté réglable.
 2. Le navigateur cherche la solution : environ une seconde de calcul sur un téléphone, invisible pour l'acheteur, qui n'a rien à cliquer.
 3. Le serveur vérifie la solution très vite, sans conserver d'état, sauf l'identifiant du défi, gardé dans Redis pour qu'il ne serve qu'une fois.
-4. **La difficulté peut être augmentée pendant la vente** si un afflux de robots est détecté.
+4. **La difficulté est réglable** (`ALTCHA_DIFFICULTE`) : on l'augmente si un afflux de robots est détecté. Elle se change aujourd'hui par configuration, au redémarrage de la File, et pas encore à chaud.
 
 ## Alternatives écartées
 

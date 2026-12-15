@@ -1,6 +1,6 @@
 # ADR 011 — Jetons d'accès à la vente : JWT signés par la File d'attente, à usage unique
 
-Statut : Proposé (2026-11-24) · Responsable : P2
+Statut : Accepté (2026-12-15) · Responsable : P2
 
 ## Contexte
 
@@ -35,7 +35,7 @@ Contraintes :
 **Les vérifications du Cœur, dans l'ordre :**
 1. **Signature, expiration, `aud` et `evt`**, en local et sans appel réseau, en moins d'une milliseconde. Un jeton falsifié ou expiré est rejeté avant de solliciter quoi que ce soit.
 2. **Le `sub` du jeton doit correspondre à l'acheteur connecté** : une admission transmise à quelqu'un d'autre ne sert à rien.
-3. **Le jeton est consommé une seule fois**, lors du premier blocage de place. Le Cœur exécute dans Redis `SET jti:<jti> 1 NX EX <durée restante>`. Si la clé existe déjà, c'est un rejeu, refusé avec une erreur 403.
+3. **Le jeton est consommé une seule fois**, par un blocage de place **réussi**. Le Cœur exécute dans Redis `SET jti:<jti> 1 NX EX <durée restante>`. Si la clé existe déjà, c'est un rejeu, refusé avec une erreur 403. Si la place est déjà prise (409) ou si la base échoue, le jeton est **rendu** (`DEL`) : l'acheteur peut tenter une autre place sans repasser par la file. Si Redis ne répond pas, le blocage est refusé (503) : on n'accepte jamais un jeton sans avoir vérifié qu'il n'a pas déjà servi.
 
 Ensuite, le paiement est autorisé par la réservation elle-même, qui appartient à l'acheteur, et non plus par le jeton.
 

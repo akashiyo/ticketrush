@@ -14,14 +14,14 @@
 | 6   | Vues d'exécution (scénarios clés)             | [06-vues-execution.md](06-vues-execution.md)               | Brouillon   |
 | 7   | Vue de déploiement                            | [07-vue-deploiement.md](07-vue-deploiement.md)             | Brouillon (P2) : local livré, production cible |
 | 8   | Concepts transverses                          | [08-concepts-transverses.md](08-concepts-transverses.md)   | Brouillon   |
-| 9   | Décisions                                     | [../adr/liste-adr.md](../adr/liste-adr.md)                 | 23 ADR      |
-| 10  | Exigences de qualité : arbre d'utilité, scénarios | [10-exigences-qualite.md](10-exigences-qualite.md)     | 29 scénarios ; résultats mesurés au jalon 3 |
+| 9   | Décisions                                     | [../adr/liste-adr.md](../adr/liste-adr.md)                 | 24 ADR, tous acceptés |
+| 10  | Exigences de qualité : arbre d'utilité, scénarios | [10-exigences-qualite.md](10-exigences-qualite.md)     | 30 scénarios ; résultats mesurés au jalon 3 |
 | 11  | Risques et dette technique                    | [11-risques-dette.md](11-risques-dette.md) · [registre](../dette-technique.md) | Risques listés ; ATAM au jalon 3 |
-| 12  | Glossaire                                     | [12-glossaire.md](12-glossaire.md)                         | Brouillon, à fixer à l'Event Storming |
+| 12  | Glossaire                                     | [12-glossaire.md](12-glossaire.md)                         | Finalisé (Event Storming) |
 
 Jalon 3 : [préparation de la revue ATAM](../qualite/atam-preparation.md) ·
 [modèle du rapport de charge](../rapports/modele-rapport-charge.md) ·
 [gabarit d'ADR](../adr/gabarit.md) (exercice « ADR en 20 minutes »).
 
-Domaine (DDD) : [préparation de l'Event Storming](../domaine/event-storming-preparation.md) ·
-[carte de contexte provisoire](../domaine/carte-de-contexte.md).
+Domaine (DDD) : [Event Storming, mur final](../domaine/event-storming.md) ·
+[carte de contexte](../domaine/carte-de-contexte.md).

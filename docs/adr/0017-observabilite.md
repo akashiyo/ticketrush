@@ -1,6 +1,6 @@
 # ADR 017 — Observabilité : OpenTelemetry, Collector et pile Grafana
 
-Statut : Proposé (2026-11-24) · Responsable : P2
+Statut : Accepté (2026-12-15) · Responsable : P2
 
 ## Contexte
 
@@ -25,8 +25,8 @@ Contrainte : tout doit tourner dans le Docker Compose, sur des machines déjà c
 - Les journaux sont structurés en JSON (avec `pino`) et contiennent toujours l'identifiant de trace (`trace_id`) : depuis un journal, on ouvre la trace correspondante.
 
 **2. La propagation de la trace à travers les événements**
-- Le contexte de trace, au format standard W3C `traceparent`, est stocké dans la table Outbox (ADR 007), puis transmis dans les en-têtes des messages Redpanda.
-- La trace d'une vente continue ainsi jusqu'à l'Analytique, au lieu de s'arrêter à la base de données.
+- Cible : le contexte de trace, au format standard W3C `traceparent`, est stocké dans la table Outbox (ADR 007), puis transmis dans les en-têtes des messages Redpanda, pour que la trace d'une vente continue jusqu'à l'Analytique.
+- **Aujourd'hui**, la trace s'arrête à l'écriture dans PostgreSQL : la colonne `traceparent` n'est pas remplie, et l'instrumentation KafkaJS remplace l'en-tête par celui de l'envoi groupé du relais. La projection et l'Analytique ouvrent une nouvelle trace ; le scénario O-1 est couvert sur le chemin synchrone (dette D-031).
 
 **3. La collecte : un OpenTelemetry Collector**
 - Les services envoient tout au Collector, qui répartit vers les outils de stockage.

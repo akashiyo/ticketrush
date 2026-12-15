@@ -1,6 +1,6 @@
 # ADR 022 — Déploiement : Docker Compose en une commande, Kubernetes en bonus
 
-Statut : Proposé (2026-11-24) · Responsable : P2
+Statut : Accepté (2026-12-15) · Responsable : P2
 
 ## Contexte
 
@@ -27,7 +27,7 @@ docker compose up
 ```
 
 Cette commande lance toute la plateforme. Elle exécute aussi :
-- les **migrations** de chaque schéma, dans un conteneur dédié qui s'arrête une fois terminé ;
+- les **migrations** de chaque schéma, appliquées par le Cœur à son démarrage, avant d'accepter des requêtes (chaque module a son journal de migrations) ;
 - le chargement des **données de démonstration** : organisateurs, un concert, 5 000 places ;
 - l'import de la **configuration Keycloak** (domaine, rôles, utilisateurs de test) depuis un fichier versionné.
 
@@ -35,7 +35,7 @@ Cette commande lance toute la plateforme. Elle exécute aussi :
 - **Contrôles de santé** sur chaque conteneur, et démarrage conditionné à la santé des dépendances (`depends_on` avec `condition: service_healthy`). Un service ne démarre pas tant que sa base n'est pas prête.
 - **Images construites en plusieurs étapes** : l'image finale ne contient que le code compilé et ses dépendances de production.
 - **Limites de mémoire et de CPU** sur chaque conteneur, pour garder des ressources au test de charge et rendre les mesures reproductibles.
-- **Configuration par variables d'environnement**, avec un fichier `.env.example` versionné. Les secrets de développement sont générés localement et **jamais versionnés**.
+- **Configuration par variables d'environnement**, avec un fichier `.env.example` versionné. Aucun secret de **production** n'est versionné. Les valeurs de **développement** (mots de passe des comptes de test, secrets des clients Keycloak) sont dans le dépôt, pour lancer la plateforme en une commande (dettes D-015, D-035).
 - La File d'attente et le Cœur peuvent être lancés en **plusieurs instances** derrière Traefik, avec `docker compose up --scale`, pour montrer que les services sont sans état.
 
 **La vue de déploiement du dossier arc42** présente deux cibles :

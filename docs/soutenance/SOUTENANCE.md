@@ -38,7 +38,7 @@
 
 ## 2. Le problème et les exigences de qualité (≈ 2 min)
 
-> « Nous sommes partis de la qualité, pas de la technique. Nous avons écrit **29 scénarios de qualité** au format en six parties (source, stimulus, artefact, environnement, réponse, mesure) et nous les avons classés dans un **arbre d'utilité**. »
+> « Nous sommes partis de la qualité, pas de la technique. Nous avons écrit **30 scénarios de qualité** au format en six parties (source, stimulus, artefact, environnement, réponse, mesure) et nous les avons classés dans un **arbre d'utilité**. »
 
 [Montrer : `docs/arc42/10-exigences-qualite.md`, § 10.1, l'arbre d'utilité]
 
@@ -110,7 +110,7 @@ OpenTelemetry Collector → Prometheus · Tempo · Loki · Grafana (tableau de b
 - **Décision :** les contextes sont issus de l'Event Storming. **Sous-domaines cœur** : File d'attente et Réservation. **Support** : Catalogue, Organisateurs, Analytique. **Générique** : Paiement et Identité, qu'on achète au lieu de les construire.
 - **Alternatives écartées :** un découpage technique en couches, qui ne suit pas le domaine ; un service par contexte, qui obligerait à des transactions distribuées entre Catalogue et Réservation.
 - **Scénarios de qualité :** P-1, D-1, D-2.
-- **Prix à payer :** le découpage a été fait avant l'Event Storming complet (dette D-012), et des frontières pourraient être à revoir.
+- **Prix à payer :** le découpage a été posé avant l'Event Storming ; le mur final (`docs/domaine/event-storming.md`) l'a confirmé sans code à déplacer (D-012 remboursée). Le Cœur reste une seule unité pour trois contextes.
 
 [Montrer : `docs/domaine/carte-de-contexte.md`]
 
@@ -299,7 +299,7 @@ OpenTelemetry Collector → Prometheus · Tempo · Loki · Grafana (tableau de b
 ## 9. Checklist avant la soutenance
 
 - [ ] **Faire le test complet de 50 000 acheteurs** et remplir un rapport dans `docs/rapports/`, à partir de `modele-rapport-charge.md`. Ce rapport n'existe pas encore (dette D-007). Les chiffres de la démo doivent en venir.
-- [ ] **Faire passer les ADR « Proposé » en « Accepté »** après relecture à deux. Aujourd'hui, seuls les ADR 014, 016 et 024 sont acceptés.
+- [x] **ADR acceptés** : les 24 ADR sont « Accepté » depuis le 15/12/2026, après une relecture qui a aligné chaque texte sur le code livré (`docs/adr/liste-adr.md`).
 - [ ] Faire le test avec de **vrais comptes Keycloak** (D-023), comme prévu par le registre de dette.
 - [ ] **Répéter la démo** de [`DEMO.md`](DEMO.md), avec chaque panne, sur la machine de la soutenance.
 - [ ] Vérifier que la **CI est verte** sur `main`.

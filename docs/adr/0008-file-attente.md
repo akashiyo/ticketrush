@@ -1,6 +1,6 @@
 # ADR 008 — File d'attente virtuelle : sorted set Redis et admission à débit contrôlé
 
-Statut : Proposé (2026-11-24) · Responsable : P2
+Statut : Accepté (2026-12-15) · Responsable : P2
 
 ## Contexte
 
@@ -37,7 +37,7 @@ ZADD file:<evenementId> NX <score> <acheteurId>
 - Le client interroge régulièrement le serveur pour suivre sa position (ADR 009).
 
 **3. L'admission.** Un worker d'admission unique, protégé par un verrou Redis pour éviter deux workers actifs, tourne chaque seconde :
-- il retire les N premiers de la file avec `ZPOPMIN file:<evenementId> N` ;
+- il lit les N premiers de la file (`ZRANGE file:<evenementId> 0 N-1`), puis, dans une seule transaction Redis, enregistre leurs admissions et les retire de la file (`ZREM`) ;
 - il émet pour chacun un jeton d'accès signé (ADR 011), récupéré par l'acheteur à sa prochaine interrogation ;
 - **N, le débit d'admission, est réglable** pendant la vente. On le fixe d'après la capacité mesurée de la réservation lors des tests de charge, par exemple 200 acheteurs par seconde ;
 - **N baisse automatiquement** si la latence de réservation dépasse son SLO. C'est un contrôle d'admission, tel que vu en cours.

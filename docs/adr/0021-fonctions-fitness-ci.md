@@ -1,6 +1,6 @@
 # ADR 021 — Gouvernance : intégration continue, fonctions de fitness et registre de dette
 
-Statut : Proposé (2026-11-24) · Responsable : P2
+Statut : Accepté (2026-12-15) · Responsable : P2
 
 ## Contexte
 

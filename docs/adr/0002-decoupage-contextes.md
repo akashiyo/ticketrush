@@ -1,6 +1,6 @@
 # ADR 002 — Découpage en contextes délimités et en unités déployables
 
-Statut : Proposé (2026-11-24) · Responsable : P1 · Complète l'ADR 001
+Statut : Accepté (2026-12-15) · Responsable : P1 · Complète l'ADR 001
 
 ## Contexte
 

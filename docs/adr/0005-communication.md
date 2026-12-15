@@ -1,6 +1,6 @@
 # ADR 005 — Communication : synchrone pour ce que l'utilisateur attend, événements entre contextes
 
-Statut : Proposé (2026-11-24) · Responsable : P1
+Statut : Accepté (2026-12-15) · Responsable : P1
 
 ## Contexte
 
@@ -37,8 +37,8 @@ L'appel au prestataire de paiement, le seul appel synchrone entre deux unités d
 | Événement | Producteur | Consommateurs |
 |---|---|---|
 | `EvenementPublie`, `EvenementModifie`, `TarifModifie` | Cœur (Organisateurs) | Projection Meilisearch, Analytique |
-| `PlaceBloquee`, `BlocageExpire`, `BilletEmis` | Cœur (Réservation) | Analytique, projection des disponibilités |
-| `AcheteurEntreDansLaFile`, `AcheteurAdmis` | File d'attente | Analytique |
+| `PlaceBloquee`, `BlocageExpire`, `BilletEmis` | Cœur (Réservation) | Analytique ; File d'attente (stock restant, pour arrêter les admissions quand la vente est complète) |
+| `FileMesuree` (longueur de la file, admissions, débit, chaque seconde) | File d'attente | Analytique |
 
 - Les événements du Cœur sont publiés par l'**Outbox** (ADR 007) : jamais perdus, mais livrés **au moins une fois**. Chaque consommateur est donc idempotent.
 - Les schémas d'événements sont décrits en **AsyncAPI** et versionnés de façon compatible.

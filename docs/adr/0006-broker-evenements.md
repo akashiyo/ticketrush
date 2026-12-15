@@ -1,6 +1,6 @@
 # ADR 006 — Broker d'événements : Redpanda
 
-Statut : Proposé (2026-11-24) · Responsable : P2
+Statut : Accepté (2026-12-15) · Responsable : P2
 
 ## Contexte
 
@@ -22,11 +22,11 @@ Le bonus du sujet demande en plus un **registre de schémas** pour les événeme
 |---|---|---|
 | `catalogue.evenements` | Cœur (Catalogue, Organisateurs) | `EvenementPublie`, `EvenementModifie`, `TarifModifie` |
 | `reservation.ventes` | Cœur (Réservation) | `PlaceBloquee`, `BlocageExpire`, `BilletEmis` |
-| `file.admissions` | File d'attente | `AcheteurEntreDansLaFile`, `AcheteurAdmis` |
+| `file.admissions` | File d'attente | `FileMesuree` (mesure de la file chaque seconde) |
 
 - **La clé de partition est l'identifiant de l'événement** (le concert). Tous les messages d'une même vente arrivent dans l'ordre, sur la même partition.
 - **La rétention est de 7 jours** : de quoi rejouer une vente entière pour reconstruire une projection.
-- Les schémas d'événements sont décrits en **AsyncAPI**. En bonus, ils sont enregistrés dans le **registre de schémas intégré à Redpanda**, qui refuse un schéma incompatible.
+- Les schémas d'événements sont décrits en **AsyncAPI**, et leur compatibilité est vérifiée en CI (fonction de fitness 2, ADR 021). Le **registre de schémas intégré à Redpanda** (bonus du sujet) n'est pas utilisé : la vérification se fait avant la livraison, pas à l'exécution (dette D-026).
 - Dans le Compose, Redpanda tourne sur **un seul nœud**.
 
 ## Alternatives écartées
@@ -41,7 +41,7 @@ Le bonus du sujet demande en plus un **registre de schémas** pour les événeme
 - \+ Une panne de l'Analytique n'entraîne aucune perte : à son redémarrage, elle reprend à son dernier message lu (D-2).
 - \+ Un nouveau consommateur lit l'historique sans rien demander au producteur (M-1).
 - \+ L'ordre des événements est garanti par vente, ce qui suffit à nos agrégats.
-- \+ Le registre de schémas intégré couvre le bonus sans conteneur supplémentaire.
+- \+ Le registre de schémas intégré permettrait le bonus sans conteneur supplémentaire, le jour où on l'active.
 - − Un composant de plus à exploiter et à superviser.
 - − Avec un seul nœud, le broker est un point de défaillance unique pour les flux asynchrones. La vente continue grâce à l'Outbox (ADR 007), qui garde les événements jusqu'au retour du broker. La réplication sur 3 nœuds est l'évolution prévue.
 - − La livraison est garantie « au moins une fois » : les consommateurs doivent ignorer les doublons.

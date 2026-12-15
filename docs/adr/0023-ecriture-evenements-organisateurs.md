@@ -1,6 +1,6 @@
 # ADR 023 — Écriture des événements dans le module Organisateurs, Catalogue en lecture seule
 
-Statut : Proposé (2026-11-25) · Responsable : P1 · Précise l'ADR 014 (côté écriture) · Complète les ADR 002 et 016
+Statut : Accepté (2026-12-15) · Responsable : P1 · Précise l'ADR 014 (côté écriture) · Complète les ADR 002 et 016
 
 ## Contexte
 

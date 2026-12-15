@@ -1,6 +1,6 @@
 # ADR 013 — Point d'entrée : Traefik comme gateway, Nginx pour servir l'application web
 
-Statut : Proposé (2026-11-24) · Responsable : P2
+Statut : Accepté (2026-12-15) · Responsable : P2
 
 ## Contexte
 
@@ -18,7 +18,7 @@ Scénarios concernés :
 ## Décision
 
 **Traefik** est le point d'entrée unique. Il fait :
-- **la terminaison TLS** : en local, avec un certificat de développement ;
+- **la terminaison TLS** en production. En local, Traefik sert en HTTP sur le port 8000 : pas de certificat de développement à installer sur chaque poste ;
 - **le routage par chemin** :
 
 | Chemin | Destination |

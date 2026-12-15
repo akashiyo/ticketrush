@@ -1,6 +1,6 @@
 # ADR 015 — Stratégie de cache : cache-aside Redis invalidé par événements, et cache HTTP de l'application
 
-Statut : Proposé (2026-11-24) · Responsable : P1
+Statut : Accepté (2026-12-15) · Responsable : P1
 
 ## Contexte
 
@@ -30,7 +30,7 @@ Le cours met en garde contre l'**avalanche** : quand une clé très demandée ex
 - **Contre l'avalanche** : quand une clé est absente, **une seule** requête recharge la donnée, grâce à un verrou Redis de courte durée. Les autres attendent quelques millisecondes et relisent le cache.
 - Avant l'ouverture d'une vente, la fiche de l'événement est **préchargée** dans le cache.
 
-**3. Les disponibilités par catégorie** viennent de la projection (ADR 014). Elles sont affichées comme **indicatives** (« il reste environ 1 200 places en fosse ») et ne sont jamais mises en cache côté Cœur.
+**3. Les disponibilités par catégorie** sont affichées comme **indicatives**. Cible : les lire dans la projection (ADR 014). **Aujourd'hui**, le plan de salle et ses disponibilités sont lus dans PostgreSQL, derrière un cache en mémoire de 2 secondes par instance du Cœur : au pic, au plus une lecture toutes les 2 s par vente, et un affichage qui peut avoir 2 s de retard, sans effet sur la cohérence puisque le blocage reste atomique (dette D-016).
 
 **Ce qui n'est jamais mis en cache** : le statut d'une place, les réservations et les billets. La décision de vente lit et écrit toujours PostgreSQL.
 

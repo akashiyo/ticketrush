@@ -38,7 +38,7 @@ Total : 22 ADR prévus, dont 6 ★ et 11 ● = **17 prioritaires** (au-dessus du
 
 ## ADR rédigés
 
-Les 24 ADR sont rédigés. Statut « Accepté » pour les décisions déjà validées (014, 016, 024), « Proposé » pour les autres, à relire ensemble. Les ADR 023 et 024 ont été ajoutés après la liste prévue ci-dessus, pendant le module Organisateurs.
+Les 24 ADR sont rédigés et **acceptés**. 014 et 016 l'ont été le 24/11/2026 ; les autres le 15/12/2026, après une relecture qui a confronté chaque décision au code livré : quand le code s'écartait du texte, le texte a été aligné sur ce qui est réellement fait, avec la dette qui documente l'écart (004 : D-021 ; 006 : D-026 ; 015 : D-016 ; 017 : D-031 ; 022 : D-015, D-035). Un ADR accepté ne se modifie plus : une nouvelle décision le remplace. Les ADR 023 et 024 ont été ajoutés après la liste prévue ci-dessus, pendant le module Organisateurs.
 
 - [ADR 001 — Style architectural](0001-style-architectural.md)
 - [ADR 002 — Découpage en contextes et unités déployables](0002-decoupage-contextes.md)

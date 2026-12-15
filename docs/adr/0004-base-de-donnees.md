@@ -1,6 +1,6 @@
 # ADR 004 — Base de données principale : PostgreSQL, un schéma par module
 
-Statut : Proposé (2026-11-24) · Responsable : P1
+Statut : Accepté (2026-12-15) · Responsable : P1
 
 ## Contexte
 
@@ -25,9 +25,9 @@ Plusieurs exigences pèsent sur le choix de la base :
 |---|---|---|
 | `catalogue` | Catalogue | Événements, salles, plans de salle, catégories |
 | `reservation` | Réservation | Places (`siege`), réservations, billets, Outbox |
-| `organisateurs` | Organisateurs | Organisations, membres, tarifs, journal d'audit |
+| `organisateurs` | Organisateurs | Organisations, événements, tarifs, journal d'audit (sous Row-Level Security, ADR 016) |
 
-- Chaque module se connecte avec **son propre rôle PostgreSQL**, qui n'a de droits que sur son schéma. Une requête qui traverse deux schémas échoue donc à l'exécution, en plus d'être interdite par la fonction de fitness (ADR 021).
+- **Cible : un rôle PostgreSQL par module**, qui n'a de droits que sur son schéma : une requête qui traverse deux schémas échouerait alors à l'exécution. **Aujourd'hui**, le Cœur se connecte avec un seul compte, et seul le module Organisateurs endosse un rôle sans privilège (`organisateurs_app`, `SET LOCAL ROLE`) pour sa Row-Level Security ; la séparation entre schémas est garantie par la fonction de fitness (ADR 021). Écart inscrit au registre de dette (D-021).
 - **Keycloak** utilise une base séparée dans la même instance, qu'aucun module ne lit.
 - La **File d'attente** et l'**Analytique** n'utilisent pas PostgreSQL : leurs données sont éphémères ou recalculables, et elles vivent dans Redis (ADR 008, ADR 019).
 - Les connexions passent par un **pool de taille fixe** par instance du Cœur, dimensionné pour ne pas dépasser le maximum de connexions PostgreSQL quand on ajoute des instances.

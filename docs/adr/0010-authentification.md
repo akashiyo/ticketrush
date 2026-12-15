@@ -1,6 +1,6 @@
 # ADR 010 — Authentification et autorisation : Keycloak, hors du chemin critique au pic
 
-Statut : Proposé (2026-11-24) · Responsable : P2
+Statut : Accepté (2026-12-15) · Responsable : P2
 
 ## Contexte
 
@@ -23,7 +23,7 @@ Le risque principal : si chaque acheteur se connecte **au moment de l'ouverture*
 | Rôle | Accès |
 |---|---|
 | `acheteur` | File d'attente, réservation, paiement, ses billets |
-| `organisateur-admin` | Tout le dashboard de son organisation, gestion des membres |
+| `organisateur-admin` | Tout le dashboard de son organisation, et le réglage du débit de ses ventes (la gestion des membres depuis le site n'est pas réalisée) |
 | `organisateur-gestionnaire` | Ses événements et ses tarifs |
 | `organisateur-lecteur` | Consultation des ventes |
 
@@ -33,7 +33,7 @@ Le jeton des organisateurs contient aussi l'identifiant de leur organisation. Le
 1. L'acheteur doit être **connecté avant l'ouverture** de la vente. Les connexions sont ainsi étalées sur les minutes ou les heures qui précèdent.
 2. À l'ouverture, les services **ne contactent plus Keycloak**. Ils vérifient la signature des jetons localement, avec les clés publiques de Keycloak (le fichier JWKS), récupérées une fois puis gardées en cache.
 3. Le jeton d'accès dure 15 minutes. Son renouvellement est automatique et réparti dans le temps, donc il ne crée pas de pic.
-4. Dans le test de charge, les 50 000 acheteurs virtuels utilisent des **jetons générés à l'avance**. Le test mesure la vente, pas la connexion. Keycloak est testé à part, avec une charge réaliste de connexions étalées.
+4. Dans le test de charge, les 50 000 acheteurs virtuels utilisent des **jetons générés à l'avance**. Le test mesure la vente, pas la connexion. Keycloak doit être testé à part, avec une charge réaliste de connexions étalées (dette D-023).
 
 **Zéro confiance entre services** : les appels du Cœur vers le faux prestataire de paiement sont authentifiés par un jeton de service (flux `client_credentials`). Aucun appel n'est accepté au seul motif qu'il vient du réseau interne.
 

@@ -1,6 +1,6 @@
 # ADR 003 — Cohérence du stock de places : réservation atomique et contrainte d'unicité dans PostgreSQL
 
-Statut : Proposé (2026-11-24) · Responsable : P1
+Statut : Accepté (2026-12-15) · Responsable : P1
 
 ## Contexte
 

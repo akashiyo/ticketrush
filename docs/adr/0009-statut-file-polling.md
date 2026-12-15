@@ -1,6 +1,6 @@
 # ADR 009 — Suivi de la position dans la file : interrogation régulière pilotée par le serveur
 
-Statut : Proposé (2026-11-24) · Responsable : P2
+Statut : Accepté (2026-12-15) · Responsable : P2
 
 ## Contexte
 

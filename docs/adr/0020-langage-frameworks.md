@@ -1,6 +1,6 @@
 # ADR 020 — Langage et frameworks : TypeScript partout (React + Vite, NestJS, Drizzle)
 
-Statut : Proposé (2026-11-24) · Responsable : P1
+Statut : Accepté (2026-12-15) · Responsable : P1
 
 ## Contexte
 

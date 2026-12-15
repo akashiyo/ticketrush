@@ -1,6 +1,6 @@
 # ADR 007 — Publication fiable des événements : Outbox simple et consommateurs idempotents
 
-Statut : Proposé (2026-11-24) · Responsable : P1
+Statut : Accepté (2026-12-15) · Responsable : P1
 
 ## Contexte
 
@@ -21,6 +21,7 @@ Contraintes :
 ```sql
 CREATE TABLE reservation.outbox (
   id            uuid PRIMARY KEY,
+  ordre         bigserial NOT NULL,     -- ordre d'écriture : l'ordre de publication
   topic         text NOT NULL,
   cle           text NOT NULL,          -- clé de partition : identifiant de l'événement (concert)
   type          text NOT NULL,          -- ex. 'BilletEmis'
@@ -38,12 +39,12 @@ Les schémas `catalogue` et `organisateurs` ont chacun leur propre table `outbox
 ```sql
 SELECT * FROM reservation.outbox
 WHERE  publie_le IS NULL
-ORDER  BY cree_le
+ORDER  BY ordre
 LIMIT  500
 FOR UPDATE SKIP LOCKED;   -- plusieurs instances du Cœur ne publient pas le même lot
 ```
 
-Il publie le lot sur Redpanda, puis remplit `publie_le`. Les lignes publiées depuis plus de 7 jours sont supprimées chaque nuit.
+Il publie le lot sur Redpanda, puis remplit `publie_le`. Les lignes publiées depuis plus de 7 jours (la rétention de Redpanda, ADR 006) sont supprimées par une tâche horaire, par lots, sans jamais toucher une ligne non publiée.
 
 **3. Les consommateurs sont idempotents.** Le relais garantit une livraison **au moins une fois** : un crash après la publication mais avant `publie_le` provoque une seconde publication. Chaque consommateur mémorise donc l'`id` des événements déjà traités, dans la même transaction que son traitement, ou dans Redis avec un `SET NX` pour l'Analytique. Il ignore les doublons.
 

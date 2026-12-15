@@ -1,6 +1,6 @@
 # ADR 018 — SLO et budgets d'erreur de la mise en vente
 
-Statut : Proposé (2026-11-24) · Responsable : P2
+Statut : Accepté (2026-12-15) · Responsable : P2
 
 ## Contexte
 
