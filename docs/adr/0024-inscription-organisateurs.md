@@ -1,6 +1,6 @@
 # ADR 024 — Inscription des organisateurs en libre-service
 
-Statut : Proposé (2026-12-15) · Responsable : P1 · Complète les ADR 010 et 016
+Statut : Accepté (2026-12-15) · Responsable : P1 · Complète les ADR 010 et 016
 
 ## Contexte
 
