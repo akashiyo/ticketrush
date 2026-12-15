@@ -30,6 +30,9 @@ export function creerGestionnaire(origine = window.location.origin): UserManager
   });
 }
 
+/** Dernière page demandée avant la connexion, pour un retour de Keycloak rejoué. */
+const CLE_DERNIER_RETOUR = "connexion.dernierRetour";
+
 export interface ContexteAuth {
   utilisateur: User | null;
   chargement: boolean;
@@ -74,14 +77,27 @@ export function FournisseurAuth({
   }, [gestionnaire]);
 
   const seConnecter = useCallback(
-    (retour: string) => gestionnaire.signinRedirect({ state: { retour } }),
+    (retour: string) => {
+      window.sessionStorage.setItem(CLE_DERNIER_RETOUR, retour);
+      return gestionnaire.signinRedirect({ state: { retour } });
+    },
     [gestionnaire],
   );
   const seDeconnecter = useCallback(() => gestionnaire.signoutRedirect(), [gestionnaire]);
   const terminerConnexion = useCallback(async () => {
-    const u = await gestionnaire.signinRedirectCallback();
-    setUtilisateur(u);
-    return (u.state as { retour?: string } | undefined)?.retour ?? "/";
+    try {
+      const u = await gestionnaire.signinRedirectCallback();
+      setUtilisateur(u);
+      return (u.state as { retour?: string } | undefined)?.retour ?? "/";
+    } catch (erreur) {
+      // Bouton « précédent » après la connexion : le navigateur repasse par Keycloak, qui
+      // renvoie aussitôt ici avec un state déjà consommé (« No matching state found in
+      // storage »). Si la session est valide, ce n'est pas une erreur : on revient à la page.
+      const u = await gestionnaire.getUser();
+      if (!u || u.expired) throw erreur;
+      setUtilisateur(u);
+      return window.sessionStorage.getItem(CLE_DERNIER_RETOUR) ?? "/";
+    }
   }, [gestionnaire]);
 
   const valeur = useMemo(
