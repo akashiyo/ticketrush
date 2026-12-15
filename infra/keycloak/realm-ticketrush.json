@@ -1,6 +1,7 @@
 {
   "realm": "ticketrush",
   "displayName": "TicketRush",
+  "loginTheme": "ticketrush",
   "enabled": true,
   "sslRequired": "external",
   "accessTokenLifespan": 900,

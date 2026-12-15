@@ -175,6 +175,43 @@ a:hover {
   text-transform: uppercase;
 }
 
+/* Connecté comme organisateur : pastille vers son espace (rien pour un client). */
+.badge-organisateur {
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: var(--lavande-100);
+  border: 1px solid var(--lavande-300);
+  color: var(--violet-fonce);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.badge-organisateur:hover {
+  background: var(--lavande-200);
+  color: var(--violet-fonce);
+}
+
+/* Page réservée aux organisateurs, vue par un client. */
+.reserve {
+  padding: 1.5rem;
+  border-radius: var(--rayon);
+  border: 1px solid var(--lavande-300);
+  background: var(--lavande-50);
+}
+
+.reserve h2 {
+  margin-top: 0;
+}
+
+.reserve-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 0;
+}
+
 /* ---- Contenu ---- */
 
 main {

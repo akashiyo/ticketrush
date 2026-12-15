@@ -198,6 +198,8 @@ services:
       traefik.http.routers.keycloak.service: keycloak
     volumes:
       - ./infra/keycloak:/opt/keycloak/data/import:ro
+      # Thème de connexion aux couleurs du site (start-dev : modifiable sans redémarrer).
+      - ./infra/keycloak/themes/ticketrush:/opt/keycloak/themes/ticketrush:ro
     healthcheck:
       # L'image n'a pas curl : requête HTTP brute sur le port de gestion (9000), qui
       # reprend le préfixe /auth.

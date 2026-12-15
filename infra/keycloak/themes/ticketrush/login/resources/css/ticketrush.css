@@ -1,0 +1,212 @@
+/*
+ * Thème de connexion TicketRush : mêmes couleurs que le site (apps/web/src/style.css).
+ * Surcharge les variables de PatternFly 5 utilisées par le thème keycloak.v2.
+ */
+:root {
+  --tr-fond: #faf8f5;
+  --tr-surface: #fdfcfa;
+  --tr-lavande-50: #f6f3fd;
+  --tr-lavande-100: #eee8fb;
+  --tr-lavande-200: #e2d9f7;
+  --tr-lavande-300: #cfc1f0;
+  --tr-violet: #5b3fa6;
+  --tr-violet-fonce: #462e86;
+  --tr-encre: #241d33;
+  --tr-encre-douce: #5f5873;
+  --tr-bordure: #e7e1f2;
+
+  --pf-v5-global--FontFamily--text:
+    "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --pf-v5-global--FontFamily--heading: var(--pf-v5-global--FontFamily--text);
+  --pf-v5-global--primary-color--100: var(--tr-violet);
+  --pf-v5-global--primary-color--200: var(--tr-violet-fonce);
+  --pf-v5-global--link--Color: var(--tr-violet);
+  --pf-v5-global--link--Color--hover: var(--tr-violet-fonce);
+  --pf-v5-global--Color--100: var(--tr-encre);
+  --pf-v5-global--Color--200: var(--tr-encre-douce);
+  --pf-v5-global--BackgroundColor--100: var(--tr-surface);
+  --pf-v5-global--BorderColor--100: var(--tr-bordure);
+  --keycloak-card-top-color: var(--tr-violet);
+}
+
+/* Fond : blanc cassé et deux halos lavande, à la place de l'image de Keycloak. */
+.login-pf body {
+  background:
+    radial-gradient(circle at 12% 18%, var(--tr-lavande-200) 0 14rem, transparent 14.1rem),
+    radial-gradient(circle at 92% 88%, var(--tr-lavande-100) 0 20rem, transparent 20.1rem),
+    var(--tr-fond);
+  color: var(--tr-encre);
+}
+
+.pf-v5-c-login {
+  background: none;
+}
+
+.pf-v5-c-login__container {
+  grid-template-columns: minmax(0, 30rem);
+}
+
+/* En-tête : le logo « T » du site, puis le nom. */
+.pf-v5-c-login__header {
+  display: grid;
+  justify-items: center;
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+#kc-header-wrapper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--tr-encre) !important;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-transform: none;
+}
+
+#kc-header-wrapper::before {
+  content: "T";
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--tr-lavande-300), var(--tr-violet));
+  color: var(--tr-fond);
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.tr-retour {
+  justify-self: start;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--tr-violet);
+  text-decoration: none;
+}
+
+/* Carte du formulaire. */
+.pf-v5-c-login__main {
+  background: var(--tr-surface);
+  border: 1px solid var(--tr-bordure);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow:
+    0 1px 2px rgb(36 29 51 / 0.05),
+    0 12px 32px rgb(91 63 166 / 0.12);
+}
+
+.pf-v5-c-login__main-header {
+  border-top: 5px solid var(--tr-violet);
+  row-gap: 0.4rem;
+}
+
+/* Espace organisateur : liseré et titre distincts, pour qu'on sache où l'on se connecte. */
+[data-espace="organisateur"] .pf-v5-c-login__main-header {
+  border-top-color: var(--tr-lavande-300);
+  background: var(--tr-lavande-50);
+}
+
+#kc-page-title {
+  grid-column: 1 / -1;
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--tr-encre);
+}
+
+.tr-aide {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--tr-encre-douce);
+}
+
+/* Champs. */
+.pf-v5-c-form-control {
+  --pf-v5-c-form-control--BackgroundColor: var(--tr-fond);
+  --pf-v5-c-form-control--before--BorderColor: var(--tr-lavande-300);
+  --pf-v5-c-form-control--after--BorderColor: transparent;
+  --pf-v5-c-form-control--hover--after--BorderColor: var(--tr-violet);
+  --pf-v5-c-form-control--focus--after--BorderColor: var(--tr-violet);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.pf-v5-c-form__label-text {
+  font-weight: 600;
+  color: var(--tr-encre);
+}
+
+/* Bouton principal : la pilule violette du site. */
+.pf-v5-c-button.pf-m-primary {
+  --pf-v5-c-button--m-primary--BackgroundColor: var(--tr-violet);
+  --pf-v5-c-button--m-primary--hover--BackgroundColor: var(--tr-violet-fonce);
+  --pf-v5-c-button--m-primary--focus--BackgroundColor: var(--tr-violet-fonce);
+  --pf-v5-c-button--m-primary--active--BackgroundColor: var(--tr-violet-fonce);
+  --pf-v5-c-button--m-primary--Color: var(--tr-fond);
+  border-radius: 999px;
+  padding-block: 0.7rem;
+  font-weight: 600;
+}
+
+.pf-v5-c-button.pf-m-control {
+  border-radius: 10px;
+}
+
+.pf-v5-c-login__main-footer-band {
+  border-top-color: var(--tr-bordure);
+}
+
+.tr-bascule {
+  margin: 1rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--tr-bordure);
+  text-align: center;
+  color: var(--tr-encre-douce);
+  font-size: 0.92rem;
+}
+
+.tr-bascule a,
+.pf-v5-c-login__main-footer-band a {
+  font-weight: 600;
+}
+
+/* Les comptes organisateurs sont créés par TicketRush : pas d'inscription dans cet espace. */
+[data-espace="organisateur"] #kc-registration-container,
+[data-espace="organisateur"] #kc-registration {
+  display: none;
+}
+
+.pf-v5-c-alert {
+  border-radius: 10px;
+}
+
+/* Champ mot de passe : le champ et le bouton « afficher » forment un seul bloc arrondi. */
+.pf-v5-c-input-group .pf-v5-c-form-control {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.pf-v5-c-input-group .pf-v5-c-button.pf-m-control {
+  --pf-v5-c-button--m-control--after--BorderColor: var(--tr-lavande-300);
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  border-start-end-radius: 10px;
+  border-end-end-radius: 10px;
+  background: var(--tr-fond);
+}
+
+/* Focus : l'anneau lavande du site, plutôt que le contour noir du navigateur. */
+.pf-v5-c-form-control input:focus-visible {
+  outline: none;
+}
+
+.pf-v5-c-form-control:focus-within {
+  box-shadow: 0 0 0 3px var(--tr-lavande-300);
+}
+
+/* Espace organisateur : sans inscription, la bande du bas serait vide (un simple trait). */
+[data-espace="organisateur"] .pf-v5-c-login__main-footer-band:has(#kc-registration-container),
+[data-espace="organisateur"] .pf-v5-c-login__main-footer-band:has(#kc-registration) {
+  display: none;
+}

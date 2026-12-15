@@ -1,6 +1,6 @@
 import { createBrowserRouter, Link, NavLink, Outlet, RouterProvider } from "react-router";
 
-import { useAuth } from "../auth/auth";
+import { roleOrganisateur, rolesDe, useAuth } from "../auth/auth";
 import { Catalogue } from "../pages/p1/Catalogue";
 import { FicheEvenement } from "../pages/p1/FicheEvenement";
 import { Organisateur } from "../pages/p1/Organisateur";
@@ -41,11 +41,19 @@ export function Application() {
   return <RouterProvider router={routeur} />;
 }
 
+const LIBELLES_ROLE = {
+  "organisateur-admin": "administrateur",
+  "organisateur-gestionnaire": "gestionnaire",
+  "organisateur-lecteur": "lecture seule",
+} as const;
+
 function Gabarit() {
   const { utilisateur, seConnecter, seDeconnecter } = useAuth();
   const nom = utilisateur
     ? String(utilisateur.profile.given_name ?? utilisateur.profile.preferred_username ?? "")
     : "";
+  // Un client n'a pas d'indication ; un organisateur voit son espace et son rôle.
+  const role = roleOrganisateur(rolesDe(utilisateur));
   return (
     <>
       <header className="entete">
@@ -64,6 +72,11 @@ function Gabarit() {
           </nav>
           {utilisateur ? (
             <span className="compte">
+              {role && (
+                <Link to="/organisateur" className="badge-organisateur">
+                  Organisateur · {LIBELLES_ROLE[role]}
+                </Link>
+              )}
               <span className="avatar" aria-hidden="true">
                 {nom.slice(0, 1)}
               </span>

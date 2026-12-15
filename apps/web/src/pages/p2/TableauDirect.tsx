@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Link, useLocation, useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import {
   Bar,
   BarChart,
@@ -13,7 +13,7 @@ import {
   YAxis,
 } from "recharts";
 
-import { useAuth } from "../../auth/auth";
+import { ReserveAuxOrganisateurs } from "../../auth/ReserveAuxOrganisateurs";
 import {
   type ApiAnalytique,
   type EtatFlux,
@@ -47,19 +47,15 @@ const LIBELLE_ETAT: Record<EtatFlux, string> = {
  * Les chiffres sont indicatifs ; les ventes qui font foi sont dans l'espace organisateur.
  */
 export function TableauDirect({ api }: { api?: ApiAnalytique }) {
-  const { utilisateur, chargement, seConnecter } = useAuth();
-  const location = useLocation();
-  useEffect(() => {
-    if (!chargement && !utilisateur) void seConnecter(location.pathname);
-  }, [chargement, utilisateur, seConnecter, location.pathname]);
-
   return (
     <section aria-labelledby="titre-direct">
       <h1 id="titre-direct">Ventes en direct</h1>
       <p>
         <Link to="/organisateur">← Espace organisateur</Link>
       </p>
-      {utilisateur ? <Contenu api={api} /> : <p role="status">Connexion à votre compte…</p>}
+      <ReserveAuxOrganisateurs>
+        <Contenu api={api} />
+      </ReserveAuxOrganisateurs>
     </section>
   );
 }

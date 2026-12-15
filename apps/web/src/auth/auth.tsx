@@ -33,11 +33,57 @@ export function creerGestionnaire(origine = window.location.origin): UserManager
 /** Dernière page demandée avant la connexion, pour un retour de Keycloak rejoué. */
 const CLE_DERNIER_RETOUR = "connexion.dernierRetour";
 
+/**
+ * Espace dans lequel on se connecte : il ne change que la page de connexion (titre, aide), lue
+ * par le thème Keycloak « ticketrush » (infra/keycloak/themes), servi à la même adresse. Les
+ * droits, eux, viennent toujours des rôles du jeton (ADR 010, 016).
+ */
+export type Espace = "client" | "organisateur";
+const CLE_ESPACE = "ticketrush.espace";
+
+export const ROLES_ORGANISATEUR = [
+  "organisateur-admin",
+  "organisateur-gestionnaire",
+  "organisateur-lecteur",
+] as const;
+
+/**
+ * Rôles du domaine lus dans le jeton d'accès (claim realm_access.roles), pour l'affichage
+ * seulement : chaque service vérifie lui-même la signature et les rôles. Null si le jeton est
+ * illisible.
+ */
+export function rolesDe(utilisateur: User | null): string[] | null {
+  if (!utilisateur) return [];
+  try {
+    const charge = utilisateur.access_token.split(".")[1] ?? "";
+    const json = atob(charge.replace(/-/g, "+").replace(/_/g, "/"));
+    const contenu = JSON.parse(json) as { realm_access?: { roles?: unknown } };
+    const roles = contenu.realm_access?.roles;
+    return Array.isArray(roles) ? roles.filter((r): r is string => typeof r === "string") : [];
+  } catch {
+    return null;
+  }
+}
+
+/** Le rôle d'organisateur le plus élevé du jeton, ou null pour un client. */
+export function roleOrganisateur(
+  roles: string[] | null,
+): (typeof ROLES_ORGANISATEUR)[number] | null {
+  return ROLES_ORGANISATEUR.find((r) => roles?.includes(r)) ?? null;
+}
+
 export interface ContexteAuth {
   utilisateur: User | null;
   chargement: boolean;
-  /** Redirige vers Keycloak, puis revient sur `retour` une fois connecté. */
-  seConnecter: (retour: string) => Promise<void>;
+  /**
+   * Redirige vers Keycloak, puis revient sur `retour` une fois connecté. `changerDeCompte`
+   * redemande l'identifiant même si une session Keycloak est ouverte (prompt=login).
+   */
+  seConnecter: (
+    retour: string,
+    espace?: Espace,
+    options?: { changerDeCompte?: boolean },
+  ) => Promise<void>;
   seDeconnecter: () => Promise<void>;
   /** Termine la connexion au retour de Keycloak et renvoie l'adresse de retour. */
   terminerConnexion: () => Promise<string>;
@@ -77,9 +123,13 @@ export function FournisseurAuth({
   }, [gestionnaire]);
 
   const seConnecter = useCallback(
-    (retour: string) => {
+    (retour: string, espace: Espace = "client", options: { changerDeCompte?: boolean } = {}) => {
       window.sessionStorage.setItem(CLE_DERNIER_RETOUR, retour);
-      return gestionnaire.signinRedirect({ state: { retour } });
+      window.sessionStorage.setItem(CLE_ESPACE, espace);
+      return gestionnaire.signinRedirect({
+        state: { retour },
+        ...(options.changerDeCompte ? { prompt: "login" } : {}),
+      });
     },
     [gestionnaire],
   );

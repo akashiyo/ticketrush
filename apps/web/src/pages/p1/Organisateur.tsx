@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useEffect, useState } from "react";
-import { Link, useLocation } from "react-router";
+import { type FormEvent, useState } from "react";
+import { Link } from "react-router";
 
-import { useAuth } from "../../auth/auth";
+import { ReserveAuxOrganisateurs } from "../../auth/ReserveAuxOrganisateurs";
 import { ErreurApi } from "../../commun/api-file";
 import {
   type EvenementOrganisateur,
@@ -27,16 +27,12 @@ function messageErreur(erreur: Error): string {
  * données de son organisation, lue dans son jeton (Row-Level Security).
  */
 export function Organisateur() {
-  const { utilisateur, chargement, seConnecter } = useAuth();
-  const location = useLocation();
-  useEffect(() => {
-    if (!chargement && !utilisateur) void seConnecter(location.pathname);
-  }, [chargement, utilisateur, seConnecter, location.pathname]);
-
   return (
     <section aria-labelledby="titre-organisateur">
       <h1 id="titre-organisateur">Espace organisateur</h1>
-      {utilisateur ? <Tableau /> : <p role="status">Connexion à votre compte…</p>}
+      <ReserveAuxOrganisateurs>
+        <Tableau />
+      </ReserveAuxOrganisateurs>
     </section>
   );
 }

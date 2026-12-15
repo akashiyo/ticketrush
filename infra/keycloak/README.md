@@ -39,3 +39,22 @@ Mot de passe de tous les comptes : `ticketrush-dev` (valeur de développement un
 | `beta.lecteur`                        | acheteur, organisateur-lecteur      | Beta Live `6f1c3a52-8d2e-4b7a-9c41-1a2b3c4d5e02`         |
 
 Deux organisations distinctes permettent de tester l'isolation entre organisateurs (scénario S-3).
+
+## Thème de connexion
+
+La page de connexion utilise le thème `ticketrush` (`themes/ticketrush/login`) : celui de
+Keycloak (`keycloak.v2`) aux couleurs du site, toujours clair (`darkMode=false`). Il est monté
+dans le conteneur par le Compose ; en `start-dev`, une modification est visible sans redémarrer.
+
+- **Espace client ou organisateur** : le site note l'espace demandé dans le `sessionStorage`
+  (`ticketrush.espace`) avant de rediriger vers Keycloak, servi à la même adresse
+  (`localhost:8000/auth`). Le script du thème (`js/espace.js`) adapte le titre (« Accès à votre
+  espace client / organisateur »), ajoute une aide et un lien pour changer d'espace, et masque
+  l'inscription côté organisateur (comptes fournis par TicketRush). C'est de l'affichage : les
+  droits viennent des rôles du jeton.
+- **Domaine déjà créé** : `--import-realm` n'importe pas un domaine qui existe déjà. Sur une base
+  créée avant l'ajout du thème, l'appliquer une fois (ou repartir de zéro avec `docker compose down -v`) :
+
+  ```sh
+  docker compose exec keycloak sh -c '/opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:8080/auth --realm master --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD" && /opt/keycloak/bin/kcadm.sh update realms/ticketrush -s loginTheme=ticketrush'
+  ```
