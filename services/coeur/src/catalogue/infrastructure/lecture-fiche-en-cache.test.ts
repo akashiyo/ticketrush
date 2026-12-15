@@ -10,6 +10,7 @@ const fiche: FicheEvenement = {
   genre: null,
   salle: { nom: "Arène", ville: "Lyon" },
   debutLe: "2027-03-12T19:00:00.000Z",
+  ouvertureVenteLe: null,
   categories: [],
 };
 

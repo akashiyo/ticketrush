@@ -5,6 +5,7 @@ import { ErreurApi } from "../../commun/api-file";
 import { apiCatalogue } from "./api-catalogue";
 import { dateLongue, euros } from "./Catalogue";
 import styles from "./Catalogue.module.css";
+import { IndicateurVente } from "./EtatVente";
 
 /** Fiche d'un événement (P1) : salle, date, catégories et prix, puis accès à la vente (P2). */
 export function FicheEvenement() {
@@ -40,6 +41,7 @@ export function FicheEvenement() {
       <p>
         {e.salle.nom}, {e.salle.ville} — {dateLongue(e.debutLe)}
       </p>
+      <IndicateurVente ouvertureVenteLe={e.ouvertureVenteLe} debutLe={e.debutLe} />
       <h2>Tarifs</h2>
       <ul className={styles.categories}>
         {e.categories.map((c) => (

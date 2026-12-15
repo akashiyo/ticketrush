@@ -12,6 +12,7 @@ export function versVue(evenementId: string, etat: EtatEvenement): VueEvenement 
     genre: etat.genre ?? null,
     salle: { nom: etat.salle.nom, ville: etat.salle.ville },
     debutLe: etat.debutLe,
+    ouvertureVenteLe: etat.ouvertureVenteLe ?? null,
     categories: etat.categories.map((c) => ({
       categorieId: c.categorieId,
       libelle: c.libelle,

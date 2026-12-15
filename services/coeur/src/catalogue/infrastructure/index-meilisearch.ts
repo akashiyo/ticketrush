@@ -77,6 +77,8 @@ export class IndexMeilisearch implements IndexRecherche {
         genre: d.genre,
         salle: d.salle,
         debutLe: d.debutLe,
+        // Document indexé avant le contrat 0.3.0 : pas d'ouverture connue.
+        ouvertureVenteLe: d.ouvertureVenteLe ?? null,
         categories: d.categories,
         version: d.version,
       };

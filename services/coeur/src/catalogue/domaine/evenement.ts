@@ -22,6 +22,8 @@ export interface VueEvenement {
   genre: string | null;
   salle: { nom: string; ville: string };
   debutLe: string;
+  /** Ouverture de la vente dans la File ; null si le Cœur ne l'a pas annoncée (message ancien). */
+  ouvertureVenteLe: string | null;
   categories: CategorieVue[];
   /** Version de l'événement : une mise à jour plus ancienne que celle enregistrée est ignorée. */
   version: number;

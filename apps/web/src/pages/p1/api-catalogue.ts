@@ -28,6 +28,8 @@ export interface FicheEvenement {
   genre: string | null;
   salle: { nom: string; ville: string };
   debutLe: string;
+  /** Ouverture de la vente ; null (ou absente, fiche ancienne) si elle n'est pas annoncée. */
+  ouvertureVenteLe?: string | null;
   categories: {
     categorieId: string;
     libelle: string;

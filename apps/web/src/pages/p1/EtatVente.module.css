@@ -1,0 +1,24 @@
+/* Indicateur d'ouverture de la vente (P1), sur la fiche et dans l'espace organisateur. */
+
+.etat {
+  margin: 0.25rem 0;
+}
+
+.pastille {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* Couleurs contrastées (texte sombre sur fond clair) : lisibles sans dépendre de la couleur seule. */
+.ouverte {
+  color: #0b5d1e;
+  background: #dcf5e3;
+}
+
+.fermee {
+  color: #5c2b00;
+  background: #fbe8d3;
+}

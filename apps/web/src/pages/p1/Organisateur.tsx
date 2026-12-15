@@ -11,6 +11,7 @@ import {
 } from "./api-organisateur";
 import { dateLongue, euros } from "./Catalogue";
 import styles from "./Catalogue.module.css";
+import { IndicateurVente } from "./EtatVente";
 
 function messageErreur(erreur: Error): string {
   if (erreur instanceof ErreurApi && erreur.statut === 403) {
@@ -111,6 +112,14 @@ function LigneEvenement({
       <span>
         {e.salle.nom}, {e.salle.ville} — {dateLongue(e.debutLe)}
       </span>
+      {e.statut === "publie" ? (
+        <IndicateurVente ouvertureVenteLe={e.ouvertureVenteLe} debutLe={e.debutLe} />
+      ) : (
+        <span>
+          Ouverture de la vente :{" "}
+          {e.ouvertureVenteLe ? dateLongue(e.ouvertureVenteLe) : "à la publication"}
+        </span>
+      )}
       {e.ventes && (
         <span>
           Ventes : {e.ventes.vendues} / {e.ventes.places} places, {e.ventes.bloquees} en cours de
@@ -148,6 +157,7 @@ function NouvelEvenementFormulaire({ surCreation }: { surCreation: () => void })
   const [titre, setTitre] = useState("");
   const [salleId, setSalleId] = useState("");
   const [date, setDate] = useState("");
+  const [ouverture, setOuverture] = useState("");
   const [capacite, setCapacite] = useState("100");
   const [prix, setPrix] = useState("30");
   const creation = useMutation({
@@ -165,6 +175,7 @@ function NouvelEvenementFormulaire({ surCreation }: { surCreation: () => void })
       artiste: null,
       salleId: salleId || salles.data?.[0]?.id || "",
       debutLe: new Date(date).toISOString(),
+      ouvertureVenteLe: ouverture ? new Date(ouverture).toISOString() : null,
       tarifs: [
         {
           libelle: "Placement libre",
@@ -197,6 +208,13 @@ function NouvelEvenementFormulaire({ surCreation }: { surCreation: () => void })
         value={date}
         onChange={(e) => setDate(e.target.value)}
         required
+      />
+      <label htmlFor="nouvelle-ouverture">Ouverture de la vente (vide : à la publication)</label>
+      <input
+        id="nouvelle-ouverture"
+        type="datetime-local"
+        value={ouverture}
+        onChange={(e) => setOuverture(e.target.value)}
       />
       <label htmlFor="nouvelle-capacite">Places (placement libre)</label>
       <input

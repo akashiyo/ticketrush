@@ -21,6 +21,7 @@ const vue = (version: number, titre = "Concert"): VueEvenement => ({
   genre: "Pop",
   salle: { nom: "Arène", ville: "Lyon" },
   debutLe: "2027-03-12T19:00:00.000Z",
+  ouvertureVenteLe: "2026-12-01T09:00:00.000Z",
   categories: [
     {
       categorieId: "fosse",

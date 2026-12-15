@@ -17,6 +17,7 @@ const etat = {
   genre: "Pop",
   salle: { salleId: "salle-1", nom: "Arène du Lac", ville: "Lyon" },
   debutLe: "2027-03-12T19:00:00.000Z",
+  ouvertureVenteLe: "2026-12-01T09:00:00.000Z",
   categories: [
     {
       categorieId: "fosse",
@@ -45,6 +46,7 @@ describe("traduireMessage (contrat → projection)", () => {
         genre: "Pop",
         salle: { nom: "Arène du Lac", ville: "Lyon" },
         debutLe: "2027-03-12T19:00:00.000Z",
+        ouvertureVenteLe: "2026-12-01T09:00:00.000Z",
         categories: [
           {
             categorieId: "fosse",

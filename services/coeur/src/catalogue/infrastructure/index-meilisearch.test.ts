@@ -33,6 +33,7 @@ const vue = (id: string, titre: string, ville: string, debutLe: string): VueEven
   genre: "Pop",
   salle: { nom: "Salle", ville },
   debutLe,
+  ouvertureVenteLe: null,
   categories: [
     { categorieId: "c", libelle: "Fosse", placement: "libre", capacite: 100, prixCentimes: 4500 },
   ],
