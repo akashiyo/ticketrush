@@ -16,6 +16,14 @@ export interface Config {
   paiementJetonUrl: string;
   paiementClientId: string;
   paiementClientSecret: string;
+  /**
+   * API d'administration de Keycloak et client dédié `ticketrush-inscription` (manage-users,
+   * view-realm) : inscription des organisateurs en libre-service (ADR 024).
+   */
+  inscriptionAdminUrl: string;
+  inscriptionJetonUrl: string;
+  inscriptionClientId: string;
+  inscriptionClientSecret: string;
   /** Redis : cache des fiches d'événement (ADR 015). */
   redisUrl: string;
   /** Meilisearch : modèle de lecture du catalogue (ADR 014). */
@@ -52,6 +60,11 @@ export function lireConfig(env: NodeJS.ProcessEnv = process.env): Config {
     paiementJetonUrl: env.PAIEMENT_JETON_URL ?? `${keycloak}/protocol/openid-connect/token`,
     paiementClientId: env.PAIEMENT_CLIENT_ID ?? "ticketrush-coeur",
     paiementClientSecret: env.PAIEMENT_CLIENT_SECRET ?? "ticketrush-coeur-secret-dev",
+    inscriptionAdminUrl:
+      env.INSCRIPTION_ADMIN_URL ?? keycloak.replace("/realms/", "/admin/realms/"),
+    inscriptionJetonUrl: env.INSCRIPTION_JETON_URL ?? `${keycloak}/protocol/openid-connect/token`,
+    inscriptionClientId: env.INSCRIPTION_CLIENT_ID ?? "ticketrush-inscription",
+    inscriptionClientSecret: env.INSCRIPTION_CLIENT_SECRET ?? "ticketrush-inscription-secret-dev",
     redisUrl: env.REDIS_URL ?? "redis://localhost:6379",
     meiliUrl: env.MEILI_URL ?? "http://localhost:7700",
     meiliCle: env.MEILI_CLE ?? "ticketrush_dev_meili_cle_maitre",

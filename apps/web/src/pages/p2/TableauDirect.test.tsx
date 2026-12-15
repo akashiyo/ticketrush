@@ -63,6 +63,7 @@ function afficher(api: ApiAnalytique, chemin = `/organisateur/direct/${EVT}`) {
     chargement: false,
     seConnecter: vi.fn(async () => {}),
     seDeconnecter: vi.fn(async () => {}),
+    rafraichirSession: vi.fn(async () => {}),
     terminerConnexion: vi.fn(async () => "/"),
   };
   const routeur = createMemoryRouter(

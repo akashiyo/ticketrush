@@ -1,4 +1,5 @@
 import type { Changement, Evenement, Organisateur, Salle } from "./evenement.js";
+import type { Organisation } from "./organisation.js";
 
 /** Une ligne du journal d'audit, en ajout seul (ADR 016, scénario S-4). */
 export interface LigneAudit {
@@ -33,6 +34,30 @@ export interface DepotEvenements {
     changement: (evenement: Evenement) => Changement,
   ): Promise<Evenement>;
   journal(organisateur: Organisateur, limite: number): Promise<LigneAudit[]>;
+  /**
+   * Crée l'organisation sous la RLS, avec sa ligne d'audit, dans une transaction. Idempotent :
+   * une organisation qui existe déjà avec cet identifiant n'est ni modifiée ni dupliquée.
+   */
+  creerOrganisation(createurId: string, organisation: Organisation): Promise<void>;
+}
+
+/**
+ * Port vers l'annuaire des comptes (Keycloak, API d'administration, ADR 024). Chaque opération
+ * est idempotente : une inscription interrompue se rejoue sans dommage.
+ */
+export interface AnnuaireComptes {
+  /** Organisation déjà portée par le compte dans l'annuaire, ou null. */
+  organisationDe(utilisateurId: string): Promise<string | null>;
+  /** Fixe l'organisation du compte et lui donne le rôle organisateur-admin. */
+  rattacherCommeAdministrateur(utilisateurId: string, organisationId: string): Promise<void>;
+}
+
+/** L'annuaire ne répond pas (panne, délai dépassé) : l'inscription est à refaire plus tard. */
+export class AnnuaireIndisponible extends Error {
+  constructor(cause: string) {
+    super(`Annuaire des comptes indisponible : ${cause}`);
+    this.name = "AnnuaireIndisponible";
+  }
 }
 
 export interface ResumeVentes {
@@ -51,3 +76,4 @@ export type Horloge = () => Date;
 
 export const DEPOT_EVENEMENTS = Symbol("DepotEvenements");
 export const LECTURE_VENTES = Symbol("LectureVentes");
+export const ANNUAIRE_COMPTES = Symbol("AnnuaireComptes");

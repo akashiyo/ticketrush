@@ -12,9 +12,10 @@ import {
   type Organisateur,
   type Salle,
 } from "../domaine/evenement.js";
+import type { Organisation } from "../domaine/organisation.js";
 import type { DepotEvenements, LigneAudit } from "../domaine/ports.js";
 import { versEvenementCatalogue } from "./contrat.js";
-import { audit, evenement, outbox, salle, tarif } from "./schema.js";
+import { audit, evenement, organisation, outbox, salle, tarif } from "./schema.js";
 
 type Transaction = Parameters<Parameters<NodePgDatabase["transaction"]>[0]>[0];
 
@@ -132,6 +133,25 @@ export class DepotEvenementsPostgres implements DepotEvenements {
     });
   }
 
+  /**
+   * Crée l'organisation d'un organisateur qui s'inscrit (ADR 024). La transaction prend
+   * l'identité de la NOUVELLE organisation : la politique WITH CHECK refuse toute autre ligne.
+   * Idempotent : une demande rejouée ne crée rien de plus, ni ligne ni audit.
+   */
+  creerOrganisation(createurId: string, o: Organisation): Promise<void> {
+    const createur: Organisateur = { organisationId: o.id, utilisateurId: createurId, roles: [] };
+    return this.enTantQue(createur, async (tx) => {
+      const creees = await tx
+        .insert(organisation)
+        .values({ id: o.id, nom: o.nom, creePar: createurId })
+        .onConflictDoNothing()
+        .returning({ id: organisation.id });
+      if (creees.length > 0) {
+        await this.journaliser(tx, createur, "inscription", o.id, null, o, "organisation");
+      }
+    });
+  }
+
   journal(o: Organisateur, limite: number): Promise<LigneAudit[]> {
     return this.enTantQue(o, (tx) =>
       tx
@@ -207,12 +227,13 @@ export class DepotEvenementsPostgres implements DepotEvenements {
     objetId: string,
     avant: unknown,
     apres: unknown,
+    objet = "evenement",
   ): Promise<void> {
     await tx.insert(audit).values({
       organisationId: o.organisationId,
       utilisateurId: o.utilisateurId,
       action,
-      objet: "evenement",
+      objet,
       objetId,
       avant,
       apres,

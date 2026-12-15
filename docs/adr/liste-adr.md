@@ -38,7 +38,7 @@ Total : 22 ADR prévus, dont 6 ★ et 11 ● = **17 prioritaires** (au-dessus du
 
 ## ADR rédigés
 
-Les 23 ADR sont rédigés. Statut « Accepté » pour les décisions déjà validées par le binôme (014, 016), « Proposé » pour les autres, à relire ensemble. L'ADR 023 a été ajouté après la liste prévue ci-dessus, pendant le module Organisateurs.
+Les 24 ADR sont rédigés. Statut « Accepté » pour les décisions déjà validées par le binôme (014, 016), « Proposé » pour les autres, à relire ensemble. Les ADR 023 et 024 ont été ajoutés après la liste prévue ci-dessus, pendant le module Organisateurs.
 
 - [ADR 001 — Style architectural](0001-style-architectural.md)
 - [ADR 002 — Découpage en contextes et unités déployables](0002-decoupage-contextes.md)
@@ -63,6 +63,7 @@ Les 23 ADR sont rédigés. Statut « Accepté » pour les décisions déjà vali
 - [ADR 021 — Gouvernance et fonctions de fitness](0021-fonctions-fitness-ci.md)
 - [ADR 022 — Déploiement](0022-deploiement.md)
 - [ADR 023 — Écriture des événements dans le module Organisateurs](0023-ecriture-evenements-organisateurs.md)
+- [ADR 024 — Inscription des organisateurs en libre-service](0024-inscription-organisateurs.md)
 
 ## Scénarios de qualité provisoires (à finaliser dans l'arbre d'utilité)
 

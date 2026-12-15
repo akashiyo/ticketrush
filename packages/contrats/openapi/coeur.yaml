@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: TicketRush — Cœur (Catalogue, Réservation, Organisateurs)
-  version: 1.1.0
+  version: 1.2.0
   description: |
     Contrat P1 → navigateur et P2 (ADR 005) : API REST du Cœur. Fournisseur : P1. Toute
     modification est relue par P2 et vérifiée en CI (fonction de fitness « compatibilité des
@@ -493,6 +493,50 @@ paths:
         "404":
           $ref: "#/components/responses/Erreur"
         "422":
+          $ref: "#/components/responses/Erreur"
+
+  /organisateur/inscription:
+    post:
+      tags: [Organisateurs]
+      operationId: inscrireOrganisateur
+      summary: Crée l'organisation du compte connecté et le rend administrateur (ADR 024, S-7)
+      description: |
+        Ouvert à tout compte connecté qui n'a pas encore d'organisation. L'identifiant de
+        l'organisation est dérivé du compte, jamais lu dans la demande ; une demande rejouée
+        retrouve la même organisation. Le navigateur renouvelle ensuite son jeton pour obtenir le
+        rôle organisateur-admin et l'attribut organisation_id.
+      security:
+        - jetonKeycloak: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [nomOrganisation]
+              properties:
+                nomOrganisation: { type: string, minLength: 2, maxLength: 100 }
+      responses:
+        "201":
+          description: Organisation créée (ou retrouvée, si la demande est rejouée)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [organisationId, nom]
+                properties:
+                  organisationId: { type: string, format: uuid }
+                  nom: { type: string }
+        "401":
+          $ref: "#/components/responses/Erreur"
+        "403":
+          $ref: "#/components/responses/Erreur"
+        "409":
+          $ref: "#/components/responses/Erreur"
+        "422":
+          $ref: "#/components/responses/Erreur"
+        "503":
           $ref: "#/components/responses/Erreur"
 
   /organisateur/journal:

@@ -100,6 +100,10 @@ function Gabarit() {
       <footer className="pied">
         <div className="pied-contenu">
           <span>© 2026 TicketRush — billetterie de démonstration (projet ESGI)</span>
+          <span>
+            Vous organisez des événements ?{" "}
+            <Link to="/organisateur">Créer votre espace organisateur</Link>
+          </span>
           <span>Paiement simulé · aucune donnée bancaire réelle</span>
         </div>
       </footer>

@@ -371,6 +371,12 @@ services:
       PAIEMENT_JETON_URL: http://keycloak:8080/auth/realms/ticketrush/protocol/openid-connect/token
       PAIEMENT_CLIENT_ID: ticketrush-coeur
       PAIEMENT_CLIENT_SECRET: ${COEUR_CLIENT_SECRET:-ticketrush-coeur-secret-dev}
+      # Inscription des organisateurs (ADR 024) : API d'administration de Keycloak, avec un
+      # client dédié (manage-users, view-realm), distinct de celui du paiement.
+      INSCRIPTION_ADMIN_URL: http://keycloak:8080/auth/admin/realms/ticketrush
+      INSCRIPTION_JETON_URL: http://keycloak:8080/auth/realms/ticketrush/protocol/openid-connect/token
+      INSCRIPTION_CLIENT_ID: ticketrush-inscription
+      INSCRIPTION_CLIENT_SECRET: ${INSCRIPTION_CLIENT_SECRET:-ticketrush-inscription-secret-dev}
       # Relais de l'Outbox vers Redpanda (ADR 006, 007).
       KAFKA_BROKERS: redpanda:9092
       DONNEES_DEMO: ${DONNEES_DEMO:-true}

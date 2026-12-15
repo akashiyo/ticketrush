@@ -84,6 +84,12 @@ export function creerApiOrganisateur(jeton: () => string | undefined, base = BAS
       appeler<EvenementOrganisateur>("/evenements", { method: "POST", body: JSON.stringify(e) }),
     publier: (id: string) =>
       appeler<EvenementOrganisateur>(`/evenements/${id}/publication`, { method: "POST" }),
+    /** Crée l'organisation du compte connecté, qui en devient administrateur (ADR 024). */
+    inscrire: (nomOrganisation: string) =>
+      appeler<{ organisationId: string; nom: string }>("/inscription", {
+        method: "POST",
+        body: JSON.stringify({ nomOrganisation }),
+      }),
     changerPrix: (id: string, tarifId: string, prixCentimes: number) =>
       appeler<EvenementOrganisateur>(`/evenements/${id}/tarifs/${tarifId}/prix`, {
         method: "PUT",

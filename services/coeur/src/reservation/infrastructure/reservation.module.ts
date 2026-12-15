@@ -39,7 +39,7 @@ import { JaugesStock } from "./metriques-reservation.js";
 import { MiseEnVenteKafka } from "./mise-en-vente-kafka.js";
 import { InitialisationReservation } from "./migrations-reservation.js";
 import { Disjoncteur } from "./paiement/disjoncteur.js";
-import { creerFournisseurJetonService } from "./paiement/jeton-service.js";
+import { creerFournisseurJetonService } from "../../commun/jeton-service.js";
 import { PasserelleFauxPaiement } from "./paiement/passerelle-faux-paiement.js";
 import { RegistreJetonsRedis } from "./registre-jetons-redis.js";
 import { StatistiquesVentesPostgres } from "./statistiques-ventes-postgres.js";

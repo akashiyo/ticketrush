@@ -9,8 +9,9 @@ export interface OptionsJetonService {
 }
 
 /**
- * Jeton de service du Cœur, obtenu auprès de Keycloak (flux client_credentials, ADR 010).
- * Il autorise les appels au faux prestataire de paiement (audience `ticketrush-faux-paiement`).
+ * Jeton de service d'un client Keycloak du Cœur (flux client_credentials, ADR 010). Un client par
+ * usage : `ticketrush-coeur` pour le faux prestataire de paiement (Réservation),
+ * `ticketrush-inscription` pour l'API d'administration (inscription des organisateurs, ADR 024).
  * Mis en cache jusqu'à peu avant son expiration : un seul appel à Keycloak toutes les quelques
  * minutes, même au pic.
  */

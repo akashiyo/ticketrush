@@ -64,13 +64,6 @@
   min-width: 0;
 }
 
-.recherche label {
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--encre-douce);
-}
-
 .recherche button {
   height: 2.9rem;
   padding-inline: 1.75rem;

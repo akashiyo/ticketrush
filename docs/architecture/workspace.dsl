@@ -86,7 +86,7 @@ workspace "TicketRush" "Billetterie à forte affluence pour concerts et événem
         coeur -> recherche "Projette le catalogue, recherche" "HTTP, REST + JSON"
         coeur -> broker "Publie les événements de vente (Outbox) et consomme ceux des autres modules" "Protocole Kafka"
         coeur -> fileAttente "Clés publiques des jetons d'admission (JWKS, en cache)" "HTTP"
-        coeur -> identite "Clés publiques (JWKS) et jeton de service pour le paiement" "HTTP, OAuth 2"
+        coeur -> identite "Clés publiques (JWKS), jeton de service pour le paiement ; à l'inscription d'un organisateur, fixe son organisation et son rôle (API d'administration, ADR 024)" "HTTP, OAuth 2"
         coeur -> paiement "Demande le paiement, avec clé d'idempotence" "HTTPS, REST + JSON"
         analytique -> broker "Consomme les événements de vente et les mesures de la file" "Protocole Kafka"
         analytique -> cache "Agrégats des fenêtres de temps" "RESP (Redis)"

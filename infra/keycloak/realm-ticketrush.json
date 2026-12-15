@@ -130,6 +130,20 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "ticketrush-inscription",
+      "name": "Inscription des organisateurs (Cœur, ADR 024)",
+      "description": "Compte de service du Cœur : fixe organisation_id et donne organisateur-admin à l'inscription d'un organisateur. Droits : manage-users et view-realm seulement.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "ticketrush-inscription-secret-dev",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
     }
   ],
   "users": [
@@ -256,6 +270,14 @@
         }
       ],
       "realmRoles": ["default-roles-ticketrush", "organisateur-lecteur"]
+    },
+    {
+      "username": "service-account-ticketrush-inscription",
+      "enabled": true,
+      "serviceAccountClientId": "ticketrush-inscription",
+      "clientRoles": {
+        "realm-management": ["manage-users", "view-realm"]
+      }
     }
   ],
   "components": {

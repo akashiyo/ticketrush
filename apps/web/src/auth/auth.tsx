@@ -85,6 +85,11 @@ export interface ContexteAuth {
     options?: { changerDeCompte?: boolean },
   ) => Promise<void>;
   seDeconnecter: () => Promise<void>;
+  /**
+   * Renouvelle le jeton sans quitter la page (jeton de rafraîchissement) : après l'inscription
+   * d'un organisateur, le nouveau jeton porte son rôle et son organisation (ADR 024).
+   */
+  rafraichirSession: () => Promise<void>;
   /** Termine la connexion au retour de Keycloak et renvoie l'adresse de retour. */
   terminerConnexion: () => Promise<string>;
 }
@@ -134,6 +139,10 @@ export function FournisseurAuth({
     [gestionnaire],
   );
   const seDeconnecter = useCallback(() => gestionnaire.signoutRedirect(), [gestionnaire]);
+  const rafraichirSession = useCallback(async () => {
+    const u = await gestionnaire.signinSilent();
+    if (u) setUtilisateur(u);
+  }, [gestionnaire]);
   const terminerConnexion = useCallback(async () => {
     try {
       const u = await gestionnaire.signinRedirectCallback();
@@ -151,8 +160,15 @@ export function FournisseurAuth({
   }, [gestionnaire]);
 
   const valeur = useMemo(
-    () => ({ utilisateur, chargement, seConnecter, seDeconnecter, terminerConnexion }),
-    [utilisateur, chargement, seConnecter, seDeconnecter, terminerConnexion],
+    () => ({
+      utilisateur,
+      chargement,
+      seConnecter,
+      seDeconnecter,
+      rafraichirSession,
+      terminerConnexion,
+    }),
+    [utilisateur, chargement, seConnecter, seDeconnecter, rafraichirSession, terminerConnexion],
   );
   return <Contexte.Provider value={valeur}>{children}</Contexte.Provider>;
 }

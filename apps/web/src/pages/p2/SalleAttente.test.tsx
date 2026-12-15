@@ -21,6 +21,7 @@ const auth = (connecte: boolean): ContexteAuth => ({
   chargement: false,
   seConnecter: vi.fn(async () => {}),
   seDeconnecter: vi.fn(async () => {}),
+  rafraichirSession: vi.fn(async () => {}),
   terminerConnexion: vi.fn(async () => "/"),
 });
 

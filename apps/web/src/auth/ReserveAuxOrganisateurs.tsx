@@ -5,11 +5,18 @@ import { roleOrganisateur, rolesDe, useAuth } from "./auth";
 
 /**
  * Garde des pages organisateurs (back-office, ventes en direct) : sans session, connexion dans
- * l'espace organisateur ; avec un compte client, une explication et un changement de compte au
- * lieu d'une erreur 403. Confort d'affichage seulement : le Cœur et l'Analytique vérifient
- * eux-mêmes les rôles et l'organisation du jeton (ADR 010, 016).
+ * l'espace organisateur ; avec un compte qui n'est pas (encore) organisateur, `siPasOrganisateur`
+ * (l'espace organisateur y propose de créer son organisation, ADR 024) au lieu d'une erreur 403.
+ * Confort d'affichage seulement : le Cœur et l'Analytique vérifient eux-mêmes les rôles et
+ * l'organisation du jeton (ADR 010, 016).
  */
-export function ReserveAuxOrganisateurs({ children }: { children: ReactNode }) {
+export function ReserveAuxOrganisateurs({
+  children,
+  siPasOrganisateur,
+}: {
+  children: ReactNode;
+  siPasOrganisateur?: ReactNode;
+}) {
   const { utilisateur, chargement, seConnecter } = useAuth();
   const location = useLocation();
   useEffect(() => {
@@ -22,27 +29,37 @@ export function ReserveAuxOrganisateurs({ children }: { children: ReactNode }) {
   // Jeton illisible : on laisse le serveur décider (il répondra 403 si besoin).
   if (roles !== null && !roleOrganisateur(roles)) {
     return (
-      <div className="reserve">
-        <h2>Cet espace est réservé aux organisateurs</h2>
-        <p>
-          Vous êtes connecté avec un compte client. Pour gérer vos événements, connectez-vous avec
-          le compte organisateur fourni par TicketRush.
-        </p>
-        <p className="reserve-actions">
-          <button
-            type="button"
-            onClick={() =>
-              void seConnecter(location.pathname, "organisateur", { changerDeCompte: true })
-            }
-          >
-            Se connecter avec un compte organisateur
-          </button>
-          <Link to="/" className="bouton bouton-secondaire">
-            Retour aux concerts
-          </Link>
-        </p>
-      </div>
+      siPasOrganisateur ?? (
+        <div className="encart">
+          <h2>Cet espace est réservé aux organisateurs</h2>
+          <p>
+            Votre compte n'est rattaché à aucune organisation. Créez votre espace organisateur, ou
+            connectez-vous avec un compte organisateur.
+          </p>
+          <p className="actions">
+            <Link to="/organisateur" className="bouton">
+              Créer mon espace organisateur
+            </Link>
+            <ChangerDeCompte />
+          </p>
+        </div>
+      )
     );
   }
   return <>{children}</>;
+}
+
+/** Se reconnecter avec un autre compte (Keycloak redemande l'identifiant : prompt=login). */
+export function ChangerDeCompte() {
+  const { seConnecter } = useAuth();
+  const location = useLocation();
+  return (
+    <button
+      type="button"
+      className="bouton-secondaire"
+      onClick={() => void seConnecter(location.pathname, "organisateur", { changerDeCompte: true })}
+    >
+      Se connecter avec un compte organisateur
+    </button>
+  );
 }

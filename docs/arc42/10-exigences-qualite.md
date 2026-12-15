@@ -43,7 +43,8 @@ Utilité
 │   ├── Isolation des organisateurs  S-3  0 ligne d'un autre organisateur, testé en CI .......... (H, M)
 │   ├── Traçabilité ................ S-4  100 % des modifications du back-office auditées ....... (M, L)
 │   ├── Accès en double ............ S-5  0 compte avec deux positions ou deux jetons ........... (H, M)
-│   └── Compte obligatoire ......... S-6  100 % des requêtes sans jeton valide refusées (401) .... (H, L)
+│   ├── Compte obligatoire ......... S-6  100 % des requêtes sans jeton valide refusées (401) .... (H, L)
+│   └── Inscription organisateur ... S-7  0 accès à une organisation existante par l'inscription (H, M)
 ├── Observabilité
 │   ├── Diagnostic ................. O-1  trace complète d'une réservation lente en < 1 min ..... (M, M)
 │   └── Alerte sur SLO ............. O-2  alerte critique en ≤ 2 min après le début d'une panne . (M, M)
@@ -445,6 +446,20 @@ C'est la troisième couche anti-robots de l'ADR 012 (« compte obligatoire »). 
 
 Vérifié par : tests d'intégration de la File (un cas par type de jeton invalide). Décisions : ADR
 010, 012.
+
+### S-7 — Sécurité : inscription d'un organisateur **(proposé)**
+
+| Partie        | Contenu                                                                                                  |
+| ------------- | -------------------------------------------------------------------------------------------------------- |
+| Source        | Personne qui crée un compte, honnête ou malveillante                                                     |
+| Stimulus      | Crée son organisation, en essayant d'imposer un identifiant d'organisation, de s'inscrire deux fois ou de rejouer la demande pendant une panne de Keycloak |
+| Artefact      | Cœur (module Organisateurs), Keycloak (API d'administration), PostgreSQL (RLS)                           |
+| Environnement | Fonctionnement normal, puis Keycloak indisponible                                                        |
+| Réponse       | Le compte devient administrateur d'une organisation **nouvelle**, la sienne ; jamais membre d'une organisation existante. Une demande rejouée aboutit à la même organisation |
+| Mesure        | **0** rattachement à une organisation existante ; **0** organisation orpheline après une panne et une nouvelle tentative ; un compte déjà organisateur refusé à **100 %** (409) ; Keycloak indisponible : **503** en **≤ 2 s** par appel, sans effet sur la vente |
+
+Vérifié par : tests du cas d'usage et de l'API (annuaire de comptes simulé, panne comprise), et
+parcours réel dans le navigateur. Décision : ADR 024.
 
 ### O-1 — Observabilité : diagnostiquer une réservation lente
 

@@ -20,6 +20,7 @@ function preparer() {
     creer: vi.fn(async () => undefined),
     appliquer: vi.fn(),
     journal: vi.fn(async () => []),
+    creerOrganisation: vi.fn(async () => undefined),
   };
   const ventes: LectureVentes = { parEvenement: vi.fn(async () => new Map()) };
   let n = 0;

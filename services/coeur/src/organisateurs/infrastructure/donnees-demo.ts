@@ -8,7 +8,7 @@ import { versOutbox } from "../../commun/evenements/outbox.js";
 import { VENTE_DEMO } from "../../commun/vente-demo.js";
 import type { Evenement } from "../domaine/evenement.js";
 import { versEvenementCatalogue } from "./contrat.js";
-import { evenement, outbox, salle, tarif } from "./schema.js";
+import { evenement, organisation, outbox, salle, tarif } from "./schema.js";
 
 const ARENE = { id: "c0a1e000-0000-4000-8000-000000000001", nom: "Arène du Lac", ville: "Lyon" };
 const HANGAR = { id: "c0a1e000-0000-4000-8000-000000000002", nom: "Le Hangar 14", ville: "Nantes" };
@@ -23,6 +23,12 @@ const AUDITORIUM = {
   ville: "Paris",
 };
 export const SALLES_DEMO = [ARENE, HANGAR, PALAIS, AUDITORIUM];
+
+/** Organisations des comptes de test (alpha.*, beta.*) déclarés dans infra/keycloak. */
+const ORGANISATIONS_DEMO = [
+  { id: VENTE_DEMO.organisationId, nom: "Alpha Productions" },
+  { id: "6f1c3a52-8d2e-4b7a-9c41-1a2b3c4d5e02", nom: "Beta Live" },
+];
 
 /**
  * Ouverture des ventes de démonstration, déjà passée : dès le premier `docker compose up`, la File
@@ -151,7 +157,12 @@ export async function chargerOrganisateursDemo(db: NodePgDatabase): Promise<bool
 
   await db.transaction(async (tx) => {
     await tx.insert(salle).values(SALLES_DEMO);
-    // La RLS s'applique aussi au propriétaire des tables (FORCE) : on fixe l'organisation.
+    // Les deux organisations des comptes de test de Keycloak (infra/keycloak). La RLS s'applique
+    // aussi au propriétaire des tables (FORCE) : on fixe l'organisation avant chaque écriture.
+    for (const o of ORGANISATIONS_DEMO) {
+      await tx.execute(sql`SELECT set_config('app.organisation_id', ${o.id}, true)`);
+      await tx.insert(organisation).values({ ...o, creePar: "donnees-demo" });
+    }
     await tx.execute(
       sql`SELECT set_config('app.organisation_id', ${VENTE_DEMO.organisationId}, true)`,
     );

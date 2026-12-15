@@ -50,7 +50,7 @@ dans le conteneur par le Compose ; en `start-dev`, une modification est visible 
   (`ticketrush.espace`) avant de rediriger vers Keycloak, servi à la même adresse
   (`localhost:8000/auth`). Le script du thème (`js/espace.js`) adapte le titre (« Accès à votre
   espace client / organisateur »), ajoute une aide et un lien pour changer d'espace, et masque
-  l'inscription côté organisateur (comptes fournis par TicketRush). C'est de l'affichage : les
+  le titre de l'inscription (« Étape 1 sur 2 » côté organisateur). C'est de l'affichage : les
   droits viennent des rôles du jeton.
 - **Domaine déjà créé** : `--import-realm` n'importe pas un domaine qui existe déjà. Sur une base
   créée avant l'ajout du thème, l'appliquer une fois (ou repartir de zéro avec `docker compose down -v`) :
@@ -58,3 +58,23 @@ dans le conteneur par le Compose ; en `start-dev`, une modification est visible 
   ```sh
   docker compose exec keycloak sh -c '/opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:8080/auth --realm master --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD" && /opt/keycloak/bin/kcadm.sh update realms/ticketrush -s loginTheme=ticketrush'
   ```
+
+## Inscription des organisateurs (ADR 024)
+
+Un organisateur crée son compte (inscription Keycloak, espace organisateur), puis son organisation
+sur le site : le Cœur appelle alors l'API d'administration avec le client confidentiel
+**`ticketrush-inscription`** (compte de service, droits `manage-users` et `view-realm` de
+`realm-management`, rien d'autre) pour fixer l'attribut `organisation_id` et donner le rôle
+`organisateur-admin`. Ce client est distinct de `ticketrush-coeur`, dont le jeton part vers le faux
+prestataire de paiement. Secret de développement : `ticketrush-inscription-secret-dev` (dette D-035).
+
+Sur une base créée avant l'ADR 024, ajouter le client une fois (idempotent) :
+
+```sh
+docker compose exec keycloak sh -c '
+K=/opt/keycloak/bin/kcadm.sh
+$K config credentials --server http://localhost:8080/auth --realm master --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD"
+[ -n "$($K get clients -r ticketrush -q clientId=ticketrush-inscription --fields id --format csv --noquotes)" ] ||
+  $K create clients -r ticketrush -s clientId=ticketrush-inscription -s publicClient=false -s secret=ticketrush-inscription-secret-dev -s serviceAccountsEnabled=true -s standardFlowEnabled=false -s directAccessGrantsEnabled=false
+$K add-roles -r ticketrush --uusername service-account-ticketrush-inscription --cclientid realm-management --rolename manage-users --rolename view-realm'
+```

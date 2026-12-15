@@ -27,6 +27,17 @@ export const statutEvenement = schemaOrganisateurs.enum("statut_evenement", [
 ]);
 export const placement = schemaOrganisateurs.enum("placement", ["numerote", "libre"]);
 
+/**
+ * Les organisations (locataires), créées par l'inscription en libre-service (ADR 024). Sous RLS :
+ * une organisation ne voit que sa propre ligne. L'identifiant est dérivé du compte créateur.
+ */
+export const organisation = schemaOrganisateurs.table("organisation", {
+  id: uuid("id").primaryKey(),
+  nom: text("nom").notNull(),
+  creePar: text("cree_par").notNull(),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});
+
 /** Référentiel des salles, partagé par toutes les organisations (pas de RLS). */
 export const salle = schemaOrganisateurs.table("salle", {
   id: uuid("id").primaryKey(),

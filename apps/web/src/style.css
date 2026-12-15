@@ -193,25 +193,6 @@ a:hover {
   color: var(--violet-fonce);
 }
 
-/* Page réservée aux organisateurs, vue par un client. */
-.reserve {
-  padding: 1.5rem;
-  border-radius: var(--rayon);
-  border: 1px solid var(--lavande-300);
-  background: var(--lavande-50);
-}
-
-.reserve h2 {
-  margin-top: 0;
-}
-
-.reserve-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-bottom: 0;
-}
-
 /* ---- Contenu ---- */
 
 main {
@@ -312,23 +293,114 @@ button:disabled {
 
 /* Bouton secondaire : contour, pour les actions moins importantes. */
 .bouton-secondaire,
-.compte button,
-li button {
+.compte button {
   background: transparent;
   color: var(--violet);
   border-color: var(--lavande-300);
 }
 
 .bouton-secondaire:hover,
-.compte button:hover,
-li button:hover {
+.compte button:hover {
   background: var(--lavande-50);
   color: var(--violet-fonce);
 }
 
-li button {
+/* Petit bouton, pour une action dans une liste. */
+.petit {
   padding: 0.3rem 0.85rem;
   font-size: 0.85rem;
+}
+
+/*
+ * Convention des formulaires (site et page de connexion Keycloak, même apparence) : libellé
+ * au-dessus du champ, cadre arrondi lavande, aide en dessous ; tout est obligatoire sauf ce qui
+ * est marqué « (facultatif) » ; bouton principal en pilule violette, secondaire en contour.
+ */
+.champ {
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
+  min-width: 0;
+}
+
+.champ input,
+.champ select {
+  width: 100%;
+}
+
+.aide {
+  font-size: 0.82rem;
+  color: var(--encre-douce);
+}
+
+.facultatif {
+  font-weight: 400;
+  color: var(--encre-douce);
+}
+
+.formulaire-carte {
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  gap: 1rem 1.25rem;
+  margin: 1.5rem 0;
+  padding: 1.5rem;
+  border-radius: var(--rayon);
+  border: 1px solid var(--bordure);
+  background: var(--lavande-50);
+}
+
+.formulaire-carte > h2,
+.formulaire-carte > h3,
+.formulaire-carte > [role="alert"],
+.formulaire-carte > .actions,
+.formulaire-carte > .champ.large {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.formulaire-etroit {
+  grid-template-columns: minmax(0, 26rem);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+/* Encadré d'information ou d'étape (inscription, page réservée). */
+.encart {
+  padding: 1.5rem;
+  border-radius: var(--rayon);
+  border: 1px solid var(--lavande-300);
+  background: var(--fond);
+}
+
+.encart h2 {
+  margin-top: 0;
+}
+
+.encart .formulaire-carte {
+  margin-bottom: 1rem;
+}
+
+.etape {
+  margin: 0 0 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--violet);
+}
+
+.visuellement-cache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 button:focus-visible,

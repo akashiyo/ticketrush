@@ -12,6 +12,7 @@ import {
 import { dateLongue, euros } from "./Catalogue";
 import styles from "./Organisateur.module.css";
 import { IndicateurVente } from "./EtatVente";
+import { InscriptionOrganisateur } from "./InscriptionOrganisateur";
 
 function messageErreur(erreur: Error): string {
   if (erreur instanceof ErreurApi && erreur.statut === 403) {
@@ -30,7 +31,7 @@ export function Organisateur() {
   return (
     <section aria-labelledby="titre-organisateur">
       <h1 id="titre-organisateur">Espace organisateur</h1>
-      <ReserveAuxOrganisateurs>
+      <ReserveAuxOrganisateurs siPasOrganisateur={<InscriptionOrganisateur />}>
         <Tableau />
       </ReserveAuxOrganisateurs>
     </section>
@@ -127,16 +128,14 @@ function LigneEvenement({
       <ul className={styles.categories}>
         {e.tarifs.map((t) => (
           <li key={t.id}>
-            {t.libelle} ({t.capacite} places) : {euros(t.prixCentimes)}{" "}
-            <button
-              type="button"
-              onClick={() => {
-                const saisie = window.prompt(`Nouveau prix de « ${t.libelle} » en euros`);
-                if (saisie) surPrix(t.id, Math.round(Number(saisie.replace(",", ".")) * 100));
-              }}
-            >
-              Changer le prix
-            </button>
+            <span>
+              {t.libelle} ({t.capacite} places) : {euros(t.prixCentimes)}
+            </span>
+            <ChangementPrix
+              libelle={t.libelle}
+              prixCentimes={t.prixCentimes}
+              surPrix={(prix) => surPrix(t.id, prix)}
+            />
           </li>
         ))}
       </ul>
@@ -186,46 +185,133 @@ function NouvelEvenementFormulaire({ surCreation }: { surCreation: () => void })
   };
 
   return (
-    <form onSubmit={creer} aria-labelledby="titre-nouvel-evenement" className={styles.formulaire}>
+    <form onSubmit={creer} aria-labelledby="titre-nouvel-evenement" className="formulaire-carte">
       <h2 id="titre-nouvel-evenement">Nouvel événement (brouillon)</h2>
       {creation.isError && <p role="alert">{messageErreur(creation.error)}</p>}
-      <label htmlFor="nouveau-titre">Titre</label>
-      <input id="nouveau-titre" value={titre} onChange={(e) => setTitre(e.target.value)} required />
-      <label htmlFor="nouvelle-salle">Salle</label>
-      <select id="nouvelle-salle" value={salleId} onChange={(e) => setSalleId(e.target.value)}>
-        {salles.data?.map((s) => (
-          <option key={s.id} value={s.id}>
-            {s.nom} ({s.ville})
-          </option>
-        ))}
-      </select>
-      <label htmlFor="nouvelle-date">Date et heure</label>
+      <div className="champ large">
+        <label htmlFor="nouveau-titre">Titre</label>
+        <input
+          id="nouveau-titre"
+          value={titre}
+          onChange={(e) => setTitre(e.target.value)}
+          required
+        />
+      </div>
+      <div className="champ">
+        <label htmlFor="nouvelle-salle">Salle</label>
+        <select id="nouvelle-salle" value={salleId} onChange={(e) => setSalleId(e.target.value)}>
+          {salles.data?.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.nom} ({s.ville})
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="champ">
+        <label htmlFor="nouvelle-date">Date et heure</label>
+        <input
+          id="nouvelle-date"
+          type="datetime-local"
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+          required
+        />
+      </div>
+      <div className="champ">
+        <label htmlFor="nouvelle-ouverture">
+          Ouverture de la vente <span className="facultatif">(facultatif)</span>
+        </label>
+        <input
+          id="nouvelle-ouverture"
+          type="datetime-local"
+          value={ouverture}
+          onChange={(e) => setOuverture(e.target.value)}
+          aria-describedby="aide-ouverture"
+        />
+        <span className="aide" id="aide-ouverture">
+          Vide : la vente ouvre à la publication.
+        </span>
+      </div>
+      <div className="champ">
+        <label htmlFor="nouvelle-capacite">Places (placement libre)</label>
+        <input
+          id="nouvelle-capacite"
+          type="number"
+          min={1}
+          value={capacite}
+          onChange={(e) => setCapacite(e.target.value)}
+          required
+        />
+      </div>
+      <div className="champ">
+        <label htmlFor="nouveau-prix">Prix (€)</label>
+        <input
+          id="nouveau-prix"
+          inputMode="decimal"
+          value={prix}
+          onChange={(e) => setPrix(e.target.value)}
+          required
+        />
+      </div>
+      <p className="actions">
+        <button type="submit" disabled={creation.isPending}>
+          Créer le brouillon
+        </button>
+      </p>
+    </form>
+  );
+}
+
+/** Changer le prix d'une catégorie : un petit formulaire en ligne, au même format que les autres. */
+function ChangementPrix({
+  libelle,
+  prixCentimes,
+  surPrix,
+}: {
+  libelle: string;
+  prixCentimes: number;
+  surPrix: (prixCentimes: number) => void;
+}) {
+  const [ouvert, setOuvert] = useState(false);
+  const [saisie, setSaisie] = useState("");
+  if (!ouvert) {
+    return (
+      <button
+        type="button"
+        className="bouton-secondaire petit"
+        onClick={() => {
+          setSaisie((prixCentimes / 100).toFixed(2).replace(".", ","));
+          setOuvert(true);
+        }}
+      >
+        Changer le prix
+      </button>
+    );
+  }
+  const id = `prix-${libelle}`.replace(/\s+/g, "-");
+  return (
+    <form
+      className={styles.prix}
+      onSubmit={(e) => {
+        e.preventDefault();
+        surPrix(Math.round(Number(saisie.replace(",", ".")) * 100));
+        setOuvert(false);
+      }}
+    >
+      <label htmlFor={id}>Nouveau prix de « {libelle} » (€)</label>
       <input
-        id="nouvelle-date"
-        type="datetime-local"
-        value={date}
-        onChange={(e) => setDate(e.target.value)}
+        id={id}
+        inputMode="decimal"
+        value={saisie}
+        onChange={(e) => setSaisie(e.target.value)}
         required
+        autoFocus
       />
-      <label htmlFor="nouvelle-ouverture">Ouverture de la vente (vide : à la publication)</label>
-      <input
-        id="nouvelle-ouverture"
-        type="datetime-local"
-        value={ouverture}
-        onChange={(e) => setOuverture(e.target.value)}
-      />
-      <label htmlFor="nouvelle-capacite">Places (placement libre)</label>
-      <input
-        id="nouvelle-capacite"
-        type="number"
-        min={1}
-        value={capacite}
-        onChange={(e) => setCapacite(e.target.value)}
-      />
-      <label htmlFor="nouveau-prix">Prix (€)</label>
-      <input id="nouveau-prix" value={prix} onChange={(e) => setPrix(e.target.value)} />
-      <button type="submit" disabled={creation.isPending}>
-        Créer le brouillon
+      <button type="submit" className="petit">
+        Enregistrer
+      </button>
+      <button type="button" className="bouton-secondaire petit" onClick={() => setOuvert(false)}>
+        Annuler
       </button>
     </form>
   );
