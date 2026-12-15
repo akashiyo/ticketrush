@@ -1,0 +1,288 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: D:/ESGI-M1/archi-logi/Projet/tests/charge/mise-en-vente.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 2000 max VUs, 15m59s max duration (incl. graceful stop):
+              * ouverture: 34.00 iterations/s for 59s (maxVUs: 2000, gracefulStop: 15m0s)
+
+
+running (00m00.7s), 0018/2000 VUs, 0 complete and 0 interrupted iterations
+ouverture   [   1% ] 0018/2000 VUs  00.5s/59s  34.00 iters/s
+
+running (00m01.7s), 0052/2000 VUs, 0 complete and 0 interrupted iterations
+ouverture   [   3% ] 0052/2000 VUs  01.5s/59s  34.00 iters/s
+
+running (00m02.7s), 0086/2000 VUs, 0 complete and 0 interrupted iterations
+ouverture   [   4% ] 0086/2000 VUs  02.5s/59s  34.00 iters/s
+
+running (00m03.7s), 0120/2000 VUs, 0 complete and 0 interrupted iterations
+ouverture   [   6% ] 0120/2000 VUs  03.5s/59s  34.00 iters/s
+
+running (00m04.7s), 0082/2000 VUs, 72 complete and 0 interrupted iterations
+ouverture   [   8% ] 0082/2000 VUs  04.5s/59s  34.00 iters/s
+
+running (00m05.7s), 0069/2000 VUs, 119 complete and 0 interrupted iterations
+ouverture   [   9% ] 0069/2000 VUs  05.5s/59s  34.00 iters/s
+
+running (00m06.7s), 0085/2000 VUs, 137 complete and 0 interrupted iterations
+ouverture   [  11% ] 0085/2000 VUs  06.5s/59s  34.00 iters/s
+
+running (00m07.7s), 0069/2000 VUs, 187 complete and 0 interrupted iterations
+ouverture   [  13% ] 0069/2000 VUs  07.5s/59s  34.00 iters/s
+
+running (00m08.7s), 0069/2000 VUs, 221 complete and 0 interrupted iterations
+ouverture   [  14% ] 0069/2000 VUs  08.5s/59s  34.00 iters/s
+
+running (00m09.7s), 0069/2000 VUs, 255 complete and 0 interrupted iterations
+ouverture   [  16% ] 0069/2000 VUs  09.5s/59s  34.00 iters/s
+
+running (00m10.7s), 0069/2000 VUs, 289 complete and 0 interrupted iterations
+ouverture   [  18% ] 0069/2000 VUs  10.5s/59s  34.00 iters/s
+
+running (00m11.7s), 0070/2000 VUs, 322 complete and 0 interrupted iterations
+ouverture   [  20% ] 0070/2000 VUs  11.5s/59s  34.00 iters/s
+
+running (00m12.7s), 0081/2000 VUs, 345 complete and 0 interrupted iterations
+ouverture   [  21% ] 0081/2000 VUs  12.5s/59s  34.00 iters/s
+
+running (00m13.7s), 0069/2000 VUs, 391 complete and 0 interrupted iterations
+ouverture   [  23% ] 0069/2000 VUs  13.5s/59s  34.00 iters/s
+
+running (00m14.7s), 0070/2000 VUs, 424 complete and 0 interrupted iterations
+ouverture   [  25% ] 0070/2000 VUs  14.5s/59s  34.00 iters/s
+
+running (00m15.7s), 0069/2000 VUs, 459 complete and 0 interrupted iterations
+ouverture   [  26% ] 0069/2000 VUs  15.5s/59s  34.00 iters/s
+
+running (00m16.7s), 0070/2000 VUs, 492 complete and 0 interrupted iterations
+ouverture   [  28% ] 0070/2000 VUs  16.5s/59s  34.00 iters/s
+
+running (00m17.7s), 0069/2000 VUs, 527 complete and 0 interrupted iterations
+ouverture   [  30% ] 0069/2000 VUs  17.5s/59s  34.00 iters/s
+
+running (00m18.7s), 0070/2000 VUs, 560 complete and 0 interrupted iterations
+ouverture   [  31% ] 0070/2000 VUs  18.5s/59s  34.00 iters/s
+
+running (00m19.7s), 0069/2000 VUs, 595 complete and 0 interrupted iterations
+ouverture   [  33% ] 0069/2000 VUs  19.5s/59s  34.00 iters/s
+
+running (00m20.7s), 0069/2000 VUs, 629 complete and 0 interrupted iterations
+ouverture   [  35% ] 0069/2000 VUs  20.5s/59s  34.00 iters/s
+
+running (00m21.7s), 0069/2000 VUs, 663 complete and 0 interrupted iterations
+ouverture   [  36% ] 0069/2000 VUs  21.5s/59s  34.00 iters/s
+
+running (00m22.7s), 0069/2000 VUs, 697 complete and 0 interrupted iterations
+ouverture   [  38% ] 0069/2000 VUs  22.5s/59s  34.00 iters/s
+
+running (00m23.7s), 0069/2000 VUs, 731 complete and 0 interrupted iterations
+ouverture   [  40% ] 0069/2000 VUs  23.5s/59s  34.00 iters/s
+
+running (00m24.7s), 0069/2000 VUs, 765 complete and 0 interrupted iterations
+ouverture   [  42% ] 0069/2000 VUs  24.5s/59s  34.00 iters/s
+
+running (00m25.7s), 0070/2000 VUs, 798 complete and 0 interrupted iterations
+ouverture   [  43% ] 0070/2000 VUs  25.5s/59s  34.00 iters/s
+
+running (00m26.7s), 0069/2000 VUs, 833 complete and 0 interrupted iterations
+ouverture   [  45% ] 0069/2000 VUs  26.5s/59s  34.00 iters/s
+
+running (00m27.7s), 0070/2000 VUs, 866 complete and 0 interrupted iterations
+ouverture   [  47% ] 0070/2000 VUs  27.5s/59s  34.00 iters/s
+
+running (00m28.7s), 0069/2000 VUs, 901 complete and 0 interrupted iterations
+ouverture   [  48% ] 0069/2000 VUs  28.5s/59s  34.00 iters/s
+
+running (00m29.7s), 0069/2000 VUs, 935 complete and 0 interrupted iterations
+ouverture   [  50% ] 0069/2000 VUs  29.5s/59s  34.00 iters/s
+
+running (00m30.7s), 0069/2000 VUs, 969 complete and 0 interrupted iterations
+ouverture   [  52% ] 0069/2000 VUs  30.5s/59s  34.00 iters/s
+
+running (00m31.7s), 0070/2000 VUs, 1002 complete and 0 interrupted iterations
+ouverture   [  53% ] 0070/2000 VUs  31.5s/59s  34.00 iters/s
+
+running (00m32.7s), 0069/2000 VUs, 1037 complete and 0 interrupted iterations
+ouverture   [  55% ] 0069/2000 VUs  32.5s/59s  34.00 iters/s
+
+running (00m33.7s), 0070/2000 VUs, 1070 complete and 0 interrupted iterations
+ouverture   [  57% ] 0070/2000 VUs  33.5s/59s  34.00 iters/s
+
+running (00m34.7s), 0069/2000 VUs, 1105 complete and 0 interrupted iterations
+ouverture   [  59% ] 0069/2000 VUs  34.5s/59s  34.00 iters/s
+
+running (00m35.7s), 0069/2000 VUs, 1139 complete and 0 interrupted iterations
+ouverture   [  60% ] 0069/2000 VUs  35.5s/59s  34.00 iters/s
+
+running (00m36.7s), 0069/2000 VUs, 1173 complete and 0 interrupted iterations
+ouverture   [  62% ] 0069/2000 VUs  36.5s/59s  34.00 iters/s
+
+running (00m37.7s), 0069/2000 VUs, 1207 complete and 0 interrupted iterations
+ouverture   [  64% ] 0069/2000 VUs  37.5s/59s  34.00 iters/s
+
+running (00m38.7s), 0069/2000 VUs, 1241 complete and 0 interrupted iterations
+ouverture   [  65% ] 0069/2000 VUs  38.5s/59s  34.00 iters/s
+
+running (00m39.7s), 0069/2000 VUs, 1275 complete and 0 interrupted iterations
+ouverture   [  67% ] 0069/2000 VUs  39.5s/59s  34.00 iters/s
+
+running (00m40.7s), 0069/2000 VUs, 1309 complete and 0 interrupted iterations
+ouverture   [  69% ] 0069/2000 VUs  40.5s/59s  34.00 iters/s
+
+running (00m41.7s), 0069/2000 VUs, 1343 complete and 0 interrupted iterations
+ouverture   [  70% ] 0069/2000 VUs  41.5s/59s  34.00 iters/s
+
+running (00m42.7s), 0069/2000 VUs, 1377 complete and 0 interrupted iterations
+ouverture   [  72% ] 0069/2000 VUs  42.5s/59s  34.00 iters/s
+
+running (00m43.7s), 0069/2000 VUs, 1411 complete and 0 interrupted iterations
+ouverture   [  74% ] 0069/2000 VUs  43.5s/59s  34.00 iters/s
+
+running (00m44.7s), 0069/2000 VUs, 1445 complete and 0 interrupted iterations
+ouverture   [  75% ] 0069/2000 VUs  44.5s/59s  34.00 iters/s
+
+running (00m45.7s), 0069/2000 VUs, 1479 complete and 0 interrupted iterations
+ouverture   [  77% ] 0069/2000 VUs  45.5s/59s  34.00 iters/s
+
+running (00m46.7s), 0069/2000 VUs, 1513 complete and 0 interrupted iterations
+ouverture   [  79% ] 0069/2000 VUs  46.5s/59s  34.00 iters/s
+
+running (00m47.7s), 0069/2000 VUs, 1547 complete and 0 interrupted iterations
+ouverture   [  81% ] 0069/2000 VUs  47.5s/59s  34.00 iters/s
+
+running (00m48.7s), 0069/2000 VUs, 1581 complete and 0 interrupted iterations
+ouverture   [  82% ] 0069/2000 VUs  48.5s/59s  34.00 iters/s
+
+running (00m49.7s), 0069/2000 VUs, 1615 complete and 0 interrupted iterations
+ouverture   [  84% ] 0069/2000 VUs  49.5s/59s  34.00 iters/s
+
+running (00m50.7s), 0069/2000 VUs, 1649 complete and 0 interrupted iterations
+ouverture   [  86% ] 0069/2000 VUs  50.5s/59s  34.00 iters/s
+
+running (00m51.7s), 0069/2000 VUs, 1683 complete and 0 interrupted iterations
+ouverture   [  87% ] 0069/2000 VUs  51.5s/59s  34.00 iters/s
+
+running (00m52.7s), 0069/2000 VUs, 1717 complete and 0 interrupted iterations
+ouverture   [  89% ] 0069/2000 VUs  52.5s/59s  34.00 iters/s
+
+running (00m53.7s), 0069/2000 VUs, 1751 complete and 0 interrupted iterations
+ouverture   [  91% ] 0069/2000 VUs  53.5s/59s  34.00 iters/s
+
+running (00m54.7s), 0069/2000 VUs, 1785 complete and 0 interrupted iterations
+ouverture   [  92% ] 0069/2000 VUs  54.5s/59s  34.00 iters/s
+
+running (00m55.7s), 0069/2000 VUs, 1819 complete and 0 interrupted iterations
+ouverture   [  94% ] 0069/2000 VUs  55.5s/59s  34.00 iters/s
+
+running (00m56.7s), 0069/2000 VUs, 1853 complete and 0 interrupted iterations
+ouverture   [  96% ] 0069/2000 VUs  56.5s/59s  34.00 iters/s
+
+running (00m57.7s), 0069/2000 VUs, 1887 complete and 0 interrupted iterations
+ouverture   [  97% ] 0069/2000 VUs  57.5s/59s  34.00 iters/s
+
+running (00m58.7s), 0070/2000 VUs, 1920 complete and 0 interrupted iterations
+ouverture   [  99% ] 0070/2000 VUs  58.5s/59s  34.00 iters/s
+
+running (00m59.7s), 0045/2000 VUs, 1962 complete and 0 interrupted iterations
+ouverture ↓ [ 100% ] 0064/2000 VUs  59s  34.00 iters/s
+
+running (01m00.7s), 0011/2000 VUs, 1996 complete and 0 interrupted iterations
+ouverture ↓ [ 100% ] 0064/2000 VUs  59s  34.00 iters/s
+
+
+  █ THRESHOLDS 
+
+    acheteurs_admis
+    ✓ 'count>0' count=2000
+
+    billets_emis
+    ✓ 'count<=5000' count=2000
+
+    http_req_duration{nom:blocage}
+    ✓ 'p(99)<500' p(99)=95.19ms
+
+    http_req_duration{nom:entree}
+    ✓ 'p(99)<2000' p(99)=62.96ms
+
+    http_req_duration{nom:position}
+    ✓ 'p(99)<2000' p(99)=39.5ms
+
+    http_req_failed{nom:blocage}
+    ✓ 'rate<0.001' rate=0.00%
+
+    http_req_failed{nom:entree}
+    ✓ 'rate<0.001' rate=0.00%
+
+    http_req_failed{nom:paiement}
+    ✓ 'rate<0.001' rate=0.00%
+
+    http_req_failed{nom:position}
+    ✓ 'rate<0.001' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 6161    101.029336/s
+    checks_succeeded...: 100.00% 6161 out of 6161
+    checks_failed......: 0.00%   0 out of 6161
+
+    ✓ entrée : 200
+    ✓ position : 200
+    ✓ blocage : 201 ou 409
+
+    CUSTOM
+    acheteurs_admis................: 2000   32.796408/s
+    attente_admission..............: avg=2.01s   min=2s     med=2s     max=2.19s    p(90)=2.01s   p(95)=2.02s  
+    billets_emis...................: 2000   32.796408/s
+    blocages_obtenus...............: 2000   32.796408/s
+    places_deja_prises.............: 161    2.640111/s
+
+    HTTP
+    http_req_duration..............: avg=21.29ms min=1.03ms med=7.23ms max=1.95s    p(90)=15.29ms p(95)=29.12ms
+      { expected_response:true }...: avg=21.29ms min=1.03ms med=7.23ms max=1.95s    p(90)=15.29ms p(95)=29.12ms
+      { nom:blocage }..............: avg=11.97ms min=3.11ms med=8.12ms max=180.24ms p(90)=15.49ms p(95)=24.98ms
+      { nom:entree }...............: avg=7ms     min=3.04ms med=4.75ms max=188.5ms  p(90)=8.8ms   p(95)=13.3ms 
+      { nom:position }.............: avg=4.27ms  min=1.03ms med=2.68ms max=88.23ms  p(90)=5.67ms  p(95)=8.71ms 
+    http_req_failed................: 0.00%  0 out of 8163
+      { nom:blocage }..............: 0.00%  0 out of 2161
+      { nom:entree }...............: 0.00%  0 out of 2000
+      { nom:paiement }.............: 0.00%  0 out of 2000
+      { nom:position }.............: 0.00%  0 out of 2000
+    http_reqs......................: 8163   133.858541/s
+
+    EXECUTION
+    iteration_duration.............: avg=2.08s   min=0s     med=2.03s  max=4.01s    p(90)=2.09s   p(95)=2.25s  
+    iterations.....................: 2007   32.911196/s
+    vus............................: 11     min=11        max=120 
+    vus_max........................: 2000   min=2000      max=2000
+
+    NETWORK
+    data_received..................: 4.5 MB 73 kB/s
+    data_sent......................: 6.0 MB 98 kB/s
+
+
+
+
+running (01m01.0s), 0000/2000 VUs, 2007 complete and 0 interrupted iterations
+ouverture ✓ [ 100% ] 0000/2000 VUs  59s  34.00 iters/s
+
+Contrôle de survente — événement 7e1d5c2a-3b4f-4c6d-8e9f-0a1b2c3d4e50
+  places en vente           : 5000
+  billets émis              : 2000
+  vendues / bloquées / libres : 2000 / 0 / 3000
+  paiements à rembourser    : 0
+
+  1. places avec plusieurs billets  : 0 (attendu : 0)
+  2. billets au-delà du stock       : billets <= places ?
+  3. billets sans paiement accepté  : 0 (attendu : 0)
+  4. places vendues sans leur billet : 0 (attendu : 0)
+
+RÉSULTAT : ZÉRO SURVENTE

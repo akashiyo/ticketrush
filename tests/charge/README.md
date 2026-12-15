@@ -16,6 +16,12 @@ ACHETEURS=2000 tests/charge/lancer.sh      # k6 run mise-en-vente.js, puis le co
 tests/charge/verifier-survente.sh          # le contrôle seul, sur la vente de démonstration
 ```
 
+`lancer.sh` enregistre toute sa sortie (résumé k6, contrôle de survente, verdict) en UTF-8 dans
+`tests/charge/resultats/AAAA-MM-JJ_HHhMM_<N>-acheteurs.txt`, dossier ignoré par git (variable
+`RESULTAT` pour un autre fichier). C'est bash qui écrit le fichier : il reste lisible même lancé
+depuis PowerShell (`& "C:\Program Files\Git\bin\bash.exe" tests/charge/lancer.sh`), sans `tee`.
+Les résultats retenus pour le rendu sont recopiés dans `docs/rapports/`.
+
 Le test utilise la **surcouche de charge** `docker-compose.charge.yml` : les acheteurs virtuels ont
 des jetons pré-générés, signés par une identité de test au lieu de Keycloak (au pic, Keycloak n'est
 pas appelé, ADR 010 ; dette D-023), et les défis ALTCHA sont désactivés (dette D-010). Générer
@@ -48,7 +54,7 @@ La surcouche fournit aussi à la File des secrets fixes (dette D-015) : elle peu
 | `lib/reservation.js`    | Blocage (3 essais si la place est prise), paiement (même `Idempotency-Key` sur un 503)     | P1    |
 | `controle-survente.sql` | Preuve de zéro survente, sur la base                                                       | P1    |
 | `verifier-survente.sh`  | Lance le contrôle dans le conteneur PostgreSQL ; code de sortie ≠ 0 en cas de survente     | P1    |
-| `lancer.sh`             | Le test puis le contrôle, en une commande                                                  | P1    |
+| `lancer.sh`             | Le test puis le contrôle, en une commande ; sortie enregistrée dans `resultats/`           | P1    |
 
 ## Interface entre les deux moitiés
 

@@ -31,3 +31,5 @@ Thumbs.db
 
 # Jetons et clés générés pour le test de charge (identité de test)
 tests/charge/identite-de-test/sortie/
+# Sorties des tests de charge lancés en local (tests/charge/lancer.sh) ; les résultats retenus vont dans docs/rapports/
+tests/charge/resultats/

@@ -42,7 +42,7 @@ WHERE evenement_id = :'evenement' AND statut = 'a_rembourser' \gset
 \echo '  paiements à rembourser    :' :a_rembourser
 \echo ''
 \echo '  1. places avec plusieurs billets  :' :doublons '(attendu : 0)'
-\echo '  2. billets au-delà du stock       :' 'billets <= places ?'
+\echo '  2. billets au-delà du stock       :' :billets 'billets pour' :places 'places (attendu : billets <= places)'
 \echo '  3. billets sans paiement accepté  :' :billets_sans_paiement '(attendu : 0)'
 \echo '  4. places vendues sans leur billet :' :vendues_sans_billet '(attendu : 0)'
 
