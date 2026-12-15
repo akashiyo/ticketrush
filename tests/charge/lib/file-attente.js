@@ -1,8 +1,9 @@
-// Partie P2 du test de charge : entrer dans la file et attendre l'admission (ADR 008, 009, 011).
+// Partie P2 du test de charge : entrer dans la file et suivre sa position (ADR 008, 009, 011).
 //
-// Chaque acheteur virtuel a son propre compte (jeton pré-généré par
-// identite-de-test/generer.mjs) : une position par compte (ADR 008). Il entre dans la file, puis
-// interroge sa position à l'intervalle fixé par le serveur (ADR 009) jusqu'à son admission.
+// Chaque acheteur a son propre compte (jeton pré-généré par identite-de-test/generer.mjs) : une
+// position par compte (ADR 008). Ce fichier fournit les requêtes unitaires (entrer, consulter sa
+// position) ; c'est mise-en-vente.js qui les enchaîne pour chaque acheteur, au rythme fixé par le
+// serveur (ADR 009), sans bloquer un acheteur virtuel k6 pendant toute l'attente.
 // ALTCHA est désactivé par docker-compose.charge.yml (dette D-010).
 //
 // Variables : BASE_FILE (accès direct à la File par défaut ; http://localhost:8000/api/file pour
@@ -11,9 +12,8 @@
 
 /* global __ENV, open */
 
-import { check, sleep } from "k6";
+import { check } from "k6";
 import { SharedArray } from "k6/data";
-import exec from "k6/execution";
 import http from "k6/http";
 import { Counter, Trend } from "k6/metrics";
 
@@ -60,47 +60,42 @@ export function jetonPourSetup() {
   return acheteurs[0];
 }
 
-/**
- * Fait entrer l'acheteur virtuel dans la file et attend son admission.
- * @param {string} evenementId
- * @returns {{ jetonKeycloak: string, jetonAcces: string } | null}
- *   le jeton de l'acheteur et le jeton d'accès remis par la File ;
- *   null si l'acheteur n'est pas admis (erreur, délai dépassé).
- */
-export function obtenirAdmission(evenementId) {
-  // Numéro unique de l'itération dans tout le test : un acheteur = un compte, jamais réutilisé.
-  const numero = exec.scenario.iterationInTest;
-  if (numero >= acheteurs.length) return null; // arrivées en surplus (arrondi du débit)
-  const jeton = acheteurs[numero];
-  const debut = Date.now();
+/** Nombre de comptes d'acheteurs générés (un acheteur = un compte, une position). */
+export function nombreDeComptes() {
+  return acheteurs.length;
+}
 
-  let reponse = http.post(`${BASE_FILE}/files/${evenementId}/entrer`, "{}", {
+/** Jeton Keycloak de l'acheteur n° `numero` (de 0 à nombreDeComptes() - 1). */
+export function jetonAcheteur(numero) {
+  return acheteurs[numero];
+}
+
+/**
+ * Lit l'état renvoyé par la File : { statut: "en_attente", prochainAppelDansSec, … },
+ * { statut: "admis", jetonAcces }, { statut: "absent" }, ou null si la requête a échoué.
+ */
+function etatDe(reponse, verification) {
+  check(reponse, { [verification]: (r) => r.status === 200 });
+  return reponse.status === 200 ? reponse.json() : null;
+}
+
+/** L'acheteur entre dans la file (une requête, sans attendre). */
+export function entrer(evenementId, jeton) {
+  const reponse = http.post(`${BASE_FILE}/files/${evenementId}/entrer`, "{}", {
     headers: entetes(jeton),
     tags: { nom: "entree" },
   });
-  check(reponse, { "entrée : 200": (r) => r.status === 200 });
-  if (reponse.status !== 200) {
-    acheteursNonAdmis.add(1);
-    return null;
-  }
-
-  let etat = reponse.json();
-  while (etat.statut === "en_attente" && Date.now() - debut < ATTENTE_MAX_SEC * 1000) {
-    sleep(etat.prochainAppelDansSec);
-    reponse = http.get(`${BASE_FILE}/files/${evenementId}/position`, {
-      headers: entetes(jeton),
-      tags: { nom: "position" },
-    });
-    check(reponse, { "position : 200": (r) => r.status === 200 });
-    if (reponse.status !== 200) break;
-    etat = reponse.json();
-  }
-
-  if (etat.statut !== "admis") {
-    acheteursNonAdmis.add(1);
-    return null;
-  }
-  acheteursAdmis.add(1);
-  attenteAdmission.add(Date.now() - debut);
-  return { jetonKeycloak: jeton, jetonAcces: etat.jetonAcces };
+  return etatDe(reponse, "entrée : 200");
 }
+
+/** L'acheteur consulte sa position (une requête, sans attendre). */
+export function consulterPosition(evenementId, jeton) {
+  const reponse = http.get(`${BASE_FILE}/files/${evenementId}/position`, {
+    headers: entetes(jeton),
+    tags: { nom: "position" },
+  });
+  return etatDe(reponse, "position : 200");
+}
+
+/** Durée maximale d'attente d'un acheteur avant abandon, en millisecondes. */
+export const ATTENTE_MAX_MS = ATTENTE_MAX_SEC * 1000;

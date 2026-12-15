@@ -56,12 +56,32 @@ La surcouche fournit aussi à la File des secrets fixes (dette D-015) : elle peu
 | `verifier-survente.sh`  | Lance le contrôle dans le conteneur PostgreSQL ; code de sortie ≠ 0 en cas de survente     | P1    |
 | `lancer.sh`             | Le test puis le contrôle, en une commande ; sortie enregistrée dans `resultats/`           | P1    |
 
+## Un acheteur n'est pas un acheteur virtuel k6
+
+Un acheteur passe l'essentiel de son temps à attendre dans la file. Le garder dans un acheteur
+virtuel k6 endormi coûtait un moteur JavaScript par personne en attente : k6 manquait de mémoire dès
+10 000 acheteurs (15/12/2026). `mise-en-vente.js` utilise donc un nombre **fixe** d'acheteurs
+virtuels (`VUS`, 2 000 par défaut), et chacun gère plusieurs acheteurs à tour de rôle : il fait
+entrer chacun à son heure d'arrivée (uniforme sur `DUREE_ARRIVEES_SEC`, 60 s), consulte sa position
+au rythme fixé par le serveur (ADR 009), puis le fait réserver et payer dès qu'il est admis. Vu du
+serveur, rien ne change. Mesuré à 10 000 acheteurs : **1,6 Go** pour k6 au plus haut.
+
+- `retard_ordonnanceur` : retard des actions sur leur heure prévue. S'il grandit, les acheteurs
+  virtuels ne suivent plus : augmenter `VUS`, ou lancer k6 depuis une autre machine.
+- `acheteurs_vente_complete` : acheteurs repartis quand la File annonce la vente complète (comme
+  devant « complet »), au lieu d'attendre jusqu'à `ATTENTE_MAX_SEC`. Le test se termine donc peu
+  après la dernière vente.
+
 ## Interface entre les deux moitiés
 
 `lib/file-attente.js` doit exporter, comme un contrat :
 
-- `obtenirAdmission(evenementId)` → `{ jetonKeycloak, jetonAcces }` quand l'acheteur virtuel est
-  admis (`null` sinon) : son jeton Keycloak (rôle `acheteur`) et le jeton d'accès remis par la File ;
+- `entrer(evenementId, jeton)` et `consulterPosition(evenementId, jeton)` → l'état renvoyé par la
+  File (`en_attente` avec `prochainAppelDansSec` et `venteComplete`, `admis` avec `jetonAcces`,
+  `absent`), ou `null` si la requête échoue. **Une requête chacune, sans attendre** :
+  c'est `mise-en-vente.js` qui les enchaîne ;
+- `nombreDeComptes()` et `jetonAcheteur(n)` → les comptes générés, un par acheteur ;
+- les mesures `acheteurs_admis`, `acheteurs_non_admis`, `attente_admission`, et `ATTENTE_MAX_MS` ;
 - `jetonPourSetup()` → un jeton Keycloak d'acheteur, pour lire le plan de salle une fois au début ;
 - `configurerVente(evenementId)` → ouvre la vente maintenant, au débit `DEBIT` (200 par défaut),
   dans `setup()`. La File ouvre déjà la vente de démo d'elle-même (`EvenementPublie`) ; cet appel
