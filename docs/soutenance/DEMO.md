@@ -64,7 +64,12 @@ Tous les services doivent être `healthy`. Seuls `keycloak-db-init` et `lecture-
 | 2 | http://localhost:8000/evenements/7e1d5c2a-3b4f-4c6d-8e9f-0a1b2c3d4e50 | Fiche de la vente de démonstration (5 000 places) |
 | 3 | http://localhost:8000/vente/7e1d5c2a-3b4f-4c6d-8e9f-0a1b2c3d4e50 | Salle d'attente |
 | 4 | http://localhost:8000/organisateur/direct/7e1d5c2a-3b4f-4c6d-8e9f-0a1b2c3d4e50 | Tableau de bord en direct de l'organisateur (**fenêtre de navigation privée**, pour avoir une deuxième session) |
-| 5 | http://localhost:3000 → dossier « TicketRush » → **« TicketRush — Mise en vente »** | Grafana : SLO, zéro survente, paiements, file |
+| 5 | http://localhost:3000/d/ticketrush-vente | Grafana **« TicketRush — Mise en vente »** : SLO, zéro survente, paiements, file. Régler « Last 15 minutes » et rafraîchissement 5 s |
+| 6 | http://localhost:3000/d/ticketrush-services | Grafana **« TicketRush — Services (RED) »** : débit, erreurs, durée par service, et **journaux avec lien vers la trace** |
+| 7 | http://localhost:3000/alerting/list | Grafana **Alertes** : règles de consommation du budget d'erreur et invariant zéro survente (ADR 018, O-2) |
+| 8 | http://localhost:8000/organisateur | Back-office organisateur (dans la **même fenêtre privée** que l'onglet 4) : événements, tarifs, ventes, journal d'audit |
+
+> Les autres adresses (traces, journaux, Meilisearch, Keycloak, API, documents) ne sont ouvertes que si le comité pose la question : voir l'**antisèche de la partie 5**.
 
 ### 0.4 Identifiants (comptes de test, valeurs de développement)
 
@@ -122,6 +127,11 @@ Les deux terminaux sont dans `C:\Users\Bastien\ticketrush`. **Agrandir la police
 
 > « La vente est arrivée par l'Outbox, puis Redpanda, puis l'Analytique, et le navigateur la reçoit en SSE. Objectif : 95 % des ventes visibles en moins de 5 secondes. »
 
+**A.7 — (si le temps le permet) Suivre l'achat dans une trace (ADR 017)**
+[Onglet 6 : Grafana « Services (RED) » → panneau « Journaux » → cliquer sur le `trace_id` d'une ligne `coeur` → la trace s'ouvre dans Tempo]
+
+> « Une seule trace, de Traefik jusqu'à PostgreSQL et au prestataire de paiement : chaque étape et sa durée. Les journaux sont en JSON et portent l'identifiant de trace. »
+
 ---
 
 ## 2. Partie B : la mise en vente sous charge (≈ 5 min)
@@ -140,7 +150,7 @@ docker compose -f docker-compose.yml -f docker-compose.charge.yml up -d --wait
 
 ### B.2 Lancer la vente
 
-**[Onglet 5 : Grafana, tableau de bord « TicketRush — Mise en vente », période « Last 15 minutes », rafraîchissement 5 s]**
+**[Onglet 5 : Grafana, tableau de bord « TicketRush — Mise en vente » (http://localhost:3000/d/ticketrush-vente), période « Last 15 minutes », rafraîchissement 5 s]**
 
 **[T2 — Git Bash]**
 
@@ -164,6 +174,9 @@ BASE_FILE=http://localhost:8000/api/file BASE_COEUR=http://localhost:8000/api AC
 | **Réservation · 99 % < 500 ms** | (P-2) |
 | **Places par statut** et **Billets émis / minute** | « Les places passent de libres à bloquées, puis à vendues. » |
 | **Survente (doublons)** et **Billets > capacité** | « **Ces deux compteurs restent à 0 en permanence.** C'est un contrôle continu dans PostgreSQL, pas une estimation. » |
+| **Budget d'erreur restant (vente)** et **Consommation du budget (5 min)** | « Ce qu'il reste de notre droit à l'erreur pendant la vente ; au-delà de 14 fois le rythme normal, l'alerte critique part. » (O-2) |
+
+**[Si le comité demande « et le tableau de bord des organisateurs ? » → onglet 4]** : les compteurs de ventes montent en direct (SSE). Objectif P-4 : 95 % en moins de 5 s, mesuré par le panneau **« Fraîcheur analytique »** de l'onglet 5.
 
 > « **C'est le moment où vous pouvez nous demander d'arrêter un service, ou de couper le prestataire de paiement.** »
 
@@ -286,6 +299,8 @@ docker compose stop analytique
 
 > « Le tableau de bord en direct de l'organisateur se fige [onglet 4], mais **la vente continue sans aucune erreur** [Grafana]. Les événements s'accumulent dans Redpanda. »
 
+**[Montrer]** onglet 4 (figé) · onglet 5 : « Parcours · 99,9 % sans 5xx » reste vert, « Fraîcheur analytique » se dégrade · onglet 7 : l'alerte « Fraîcheur de l'analytique » passe en attente (*Pending*) puis se déclenche si la panne dure.
+
 ```powershell
 docker compose start analytique
 ```
@@ -299,6 +314,8 @@ docker compose stop file-attente
 ```
 
 > « Les nouveaux acheteurs reçoivent un **503 propre**, grâce aux routes de secours de Traefik, et pas un 404 trompeur. Le SLO d'entrée consomme son budget, et l'**alerte critique** se déclenche en moins de 2 minutes (O-2). Les acheteurs **déjà admis** continuent de réserver : le Cœur vérifie leur jeton en local. »
+
+**[Montrer]** onglet 3 (salle d'attente) : message d'indisponibilité au lieu d'une page cassée · onglet 5 : « Entrée file » passe au rouge, « Acheteurs en attente » se fige · onglet 7 : alerte **« Entrée dans la file : budget consommé 14 fois trop vite (critique) »** → *Pending* puis *Firing*. Preuve écrite du même cas : `docs/postmortems/2026-12-13-file-arretee.md`.
 
 ```powershell
 docker compose start file-attente
@@ -321,6 +338,8 @@ docker compose start keycloak
 ```
 
 > ⚠️ En mode test de charge, les acheteurs virtuels n'utilisent pas Keycloak : la démonstration convaincante se fait plutôt **en partie A** (navigateur, `acheteur1` déjà connecté, puis Keycloak arrêté → la salle d'attente fonctionne toujours, mais une nouvelle connexion échoue).
+>
+> **[Montrer]** onglet 3 (`acheteur1`, déjà connecté) : la salle d'attente et la réservation marchent · une **nouvelle fenêtre privée** sur http://localhost:8000/vente/7e1d5c2a-3b4f-4c6d-8e9f-0a1b2c3d4e50 → « Se connecter » échoue.
 
 #### 🔴 « Arrêtez PostgreSQL »
 
@@ -329,6 +348,8 @@ docker compose stop postgres
 ```
 
 > « Là, **la vente s'arrête**, et c'est un choix : pour une billetterie, on préfère ne plus vendre que vendre deux fois. C'est notre compromis entre cohérence et disponibilité, assumé dans la dette D-003. Les acheteurs restent dans la file, sans perdre leur position, puisqu'elle est dans Redis. La recherche continue, car elle passe par Meilisearch. Au redémarrage, aucune place n'a été vendue deux fois. »
+
+**[Montrer]** onglet 1 : une recherche « électrons » **répond toujours** · onglet 5 : « Réservation » et « Parcours » passent au rouge ; les panneaux de survente affichent « No data » (ils lisent PostgreSQL, c'est normal) puis **0** au redémarrage · T2 : `tests/charge/verifier-survente.sh` après le redémarrage.
 
 ```powershell
 docker compose start postgres
@@ -342,6 +363,8 @@ docker compose restart redis
 
 > « Redis porte la file. Grâce à sa persistance AOF, au plus 1 seconde d'entrées est perdue, et les admissions reprennent en moins de 30 s. Pendant la coupure, le contrôle anti-rejeu **échoue de façon sûre** : le blocage répond 503 plutôt que d'accepter un jeton sans vérification. »
 
+**[Montrer]** onglet 5 : « Acheteurs en attente » chute un instant puis **revient au même niveau** (positions conservées), « Admissions / s » repart en moins de 30 s, « Blocages par réponse » montre quelques 503 pendant la coupure.
+
 #### 🔴 « Arrêtez le Cœur »
 
 ```powershell
@@ -349,6 +372,8 @@ docker compose stop coeur
 ```
 
 > « Avec une seule instance, la réservation s'arrête : les routes de secours répondent 503. La file continue de faire attendre les acheteurs. Le scénario D-8 prévoit plusieurs instances du Cœur. Le zéro survente ne dépend pas de l'instance, puisqu'il est garanti dans PostgreSQL. »
+
+**[Montrer]** onglet 5 : « Acheteurs en attente » continue (la File tourne), « Réservation » au rouge · onglet 7 : alertes « Réservation » et « Parcours d'achat disponible » · onglet 6 : la ligne `coeur` disparaît du débit par service.
 
 ```powershell
 docker compose start coeur
@@ -371,6 +396,8 @@ docker compose -f docker-compose.yml -f docker-compose.charge.yml up -d --wait
 ```
 
 > « Pendant que ça redémarre : c'est exactement ce qu'on fait en exploitation. On regarde l'état de santé, puis les journaux, et la trace correspondante est dans Grafana. »
+>
+> [Onglet 6 : panneau « Avertissements et erreurs » → cliquer sur un `trace_id` pour ouvrir la trace en échec.]
 
 ---
 
@@ -384,7 +411,45 @@ Cette commande remet la File et le Cœur sur Keycloak, au lieu de l'identité de
 
 ---
 
-## 5. Checklist de répétition
+## 5. Antisèche : quoi ouvrir selon la question du comité
+
+### 5.1 Dans le navigateur
+
+| Question du comité | URL / onglet | Quoi cliquer, quoi dire |
+|---|---|---|
+| « Montrez-nous une trace distribuée » (ADR 017) | Onglet 6 http://localhost:3000/d/ticketrush-services | Panneau « Journaux » → cliquer un `trace_id`. Ou http://localhost:3000/explore → source **Tempo** → *Search* → *Service name* = `coeur` → ouvrir une trace `POST /evenements/:id/blocages`. |
+| « Et les journaux ? » | http://localhost:3000/explore → source **Loki** | Requête `{service_name="coeur"}` : logs JSON avec `trace_id`. |
+| « Et les métriques brutes ? » | http://localhost:3000/explore → source **Prometheus** | Les métriques RED de chaque service et de Traefik (par routeur). |
+| « Où sont vos SLO et budgets d'erreur ? » (ADR 018) | Onglet 5, rangée « SLO de la vente » | Définition écrite : `docs/exploitation/slo.md`. |
+| « Quelles alertes ? » (O-2) | Onglet 7 http://localhost:3000/alerting/list | Deux niveaux par SLO (14× critique, 6× avertissement) + l'alerte « Invariant zéro survente ». Doc : `docs/exploitation/alertes.md`. |
+| « Prouvez l'isolation entre organisateurs » (ADR 016, Row-Level Security) | Onglet 8 http://localhost:8000/organisateur | Connecté en `alpha.admin` : on voit la vente des Électrons Libres. Se déconnecter → `beta.admin` / `ticketrush-dev` : **la vente d'Alpha n'apparaît pas**, ni dans « Vos événements », ni dans le journal d'audit. |
+| « Et les rôles ? » | Onglet 8, en `beta.lecteur` ou `alpha.gestion` | Le lecteur consulte seulement : créer un événement lui est refusé (403) ; le gestionnaire gère événements et tarifs (ADR 016). |
+| « Le journal d'audit ? » | Onglet 8, section « Journal d'audit » | Chaque création, publication et changement de prix, avec son auteur. |
+| « La recherche ne touche pas la base ? » (CQRS, ADR 014) | http://localhost:8000/api/catalogue/recherche?q=electrons | JSON servi par Meilisearch. Index visible sur http://localhost:7700 (clé `ticketrush_dev_meili_cle_maitre`). |
+| « Le Cœur est-il en bonne santé ? » | http://localhost:8000/api/sante | Point de santé utilisé par le Compose (`--wait`). |
+| « Montrez Keycloak » (ADR 010) | http://localhost:8000/auth/admin/ → `admin` / `admin_dev` → royaume **ticketrush** | *Clients* : `ticketrush-web` (PKCE), `ticketrush-coeur` (compte de service) ; *Realm roles* : les rôles organisateurs. |
+
+> ⚠️ À vérifier pendant la répétition : le mini-tableau de bord de Meilisearch (port 7700) et le chemin exact de la console Keycloak.
+
+### 5.2 Dans le dépôt (VS Code ou GitHub)
+
+| Question du comité | Fichier |
+|---|---|
+| Rapport du test de charge | `docs/rapports/` (rapport du jour de la répétition, et `2026-12-15-charge-2000.md`) |
+| Contrôle SQL de survente | `tests/charge/controle-survente.sql` |
+| Post-mortem d'un incident | `docs/postmortems/2026-12-13-file-arretee.md` |
+| Liste des ADR | `docs/adr/liste-adr.md` |
+| Scénarios de qualité et arbre d'utilité | `docs/arc42/10-exigences-qualite.md` |
+| Event Storming, carte de contexte | `docs/domaine/event-storming.md`, `docs/domaine/carte-de-contexte.md` |
+| Diagrammes C4 « en code » | `docs/architecture/workspace.dsl` |
+| Registre de la dette | `docs/dette-technique.md` |
+| Contrats entre services | `packages/contrats/openapi/`, `packages/contrats/asyncapi/` |
+| Fonctions de fitness et CI | `.github/workflows/ci.yml`, `.dependency-cruiser.cjs`, seuils k6 dans `tests/charge/` |
+| Dashboards et alertes « en code » | `infra/observabilite/grafana/` |
+
+---
+
+## 6. Checklist de répétition
 
 - [ ] k6 installé, jetons générés (`generer.mjs 50000`).
 - [ ] Test complet à 50 000 fait au moins une fois, sur **cet** ordinateur, avec un rapport écrit dans `docs/rapports/`.
@@ -392,4 +457,6 @@ Cette commande remet la File et le Cœur sur Keycloak, au lieu de l'identité de
 - [ ] Vérifié le **moyen de paiement** à choisir dans la page de réservation (partie A.5).
 - [ ] `docker compose down -v` puis `up -d --wait` fait **juste avant** la soutenance, pour avoir une vente neuve.
 - [ ] Portfolio arrêté (port 3000 libre pour Grafana).
+- [ ] Les 8 onglets du §0.3 ouverts et testés ; chaque URL de l'antisèche (§5.1) ouverte une fois.
+- [ ] Isolation vérifiée en `beta.admin` : la vente d'Alpha n'apparaît pas.
 - [ ] Les deux membres savent lancer **toutes** les commandes, pas seulement celles de leur piste.
