@@ -1,0 +1,105 @@
+  █ THRESHOLDS 
+
+    acheteurs_admis
+    ✓ 'count>0' count=23417
+
+    billets_emis
+    ✓ 'count<=5000' count=42
+
+    http_req_duration{nom:blocage}
+    ✗ 'p(99)<500' p(99)=3m20s
+
+    http_req_duration{nom:entree}
+    ✗ 'p(99)<2000' p(99)=1m0s
+
+    http_req_duration{nom:position}
+    ✗ 'p(99)<2000' p(99)=2.48s
+
+    http_req_failed{nom:blocage}
+    ✗ 'rate<0.001' rate=99.73%
+
+    http_req_failed{nom:entree}
+    ✗ 'rate<0.001' rate=38.22%
+
+    http_req_failed{nom:paiement}
+    ✓ 'rate<0.001' rate=0.00%
+
+    http_req_failed{nom:position}
+    ✗ 'rate<0.001' rate=1.70%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 314272 185.265799/s
+    checks_succeeded...: 85.30% 268098 out of 314272
+    checks_failed......: 14.69% 46174 out of 314272
+
+    ✗ entrée : 200
+      ↳  61% — ✓ 30219 / ✗ 18697
+    ✗ position : 200
+      ↳  98% — ✓ 237817 / ✗ 4131
+    ✗ blocage : 201 ou 409
+      ↳  0% — ✓ 62 / ✗ 23346
+
+    CUSTOM
+    acheteurs_admis................: 23417  13.804504/s
+    acheteurs_non_admis............: 23263  13.71372/s
+    acheteurs_sans_place...........: 23346  13.762649/s
+    attente_admission..............: avg=3m9s   min=2.13s  med=2m24s  max=13m27s p(90)=6m42s  p(95)=6m51s 
+    billets_emis...................: 42     0.024759/s
+    blocages_obtenus...............: 62     0.036549/s
+    retard_ordonnanceur............: avg=55.35s min=0s     med=11.45s max=14m1s  p(90)=3m7s   p(95)=7m39s 
+
+    HTTP
+    http_req_duration..............: avg=3.98s  min=0s     med=1.26s  max=3m30s  p(90)=2.65s  p(95)=5.04s 
+      { expected_response:true }...: avg=1.39s  min=3.18ms med=1.21s  max=59.93s p(90)=2.04s  p(95)=2.33s 
+      { nom:blocage }..............: avg=6.65s  min=7.47ms med=3.6s   max=3m21s  p(90)=5.07s  p(95)=5.15s 
+      { nom:entree }...............: avg=15.14s min=0s     med=1.91s  max=3m30s  p(90)=1m0s   p(95)=1m0s  
+      { nom:position }.............: avg=1.47s  min=0s     med=1.18s  max=3m22s  p(90)=1.88s  p(95)=2.14s 
+    http_req_failed................: 14.69% 46174 out of 314316
+      { nom:blocage }..............: 99.73% 23346 out of 23408
+      { nom:entree }...............: 38.22% 18697 out of 48916
+      { nom:paiement }.............: 0.00%  0 out of 42
+      { nom:position }.............: 1.70%  4131 out of 241948
+    http_reqs......................: 314316 185.291738/s
+
+    EXECUTION
+    iteration_duration.............: avg=9m43s  min=4m7s   med=8m44s  max=14m35s p(90)=14m34s p(95)=14m34s
+    iterations.....................: 1639   0.966203/s
+    vus............................: 18     min=18              max=2000
+    vus_max........................: 2000   min=2000            max=2000
+
+    NETWORK
+    data_received..................: 121 MB 71 kB/s
+    data_sent......................: 182 MB 107 kB/s
+
+
+
+
+running (28m16.3s), 0000/2000 VUs, 1639 complete and 361 interrupted iterations
+ouverture ✓ [ 100% ] 2000 VUs  16m3s  1653/2000 iters, 1 per VU
+time="2026-12-15T19:22:31+01:00" level=error msg="thresholds on metrics 'http_req_duration{nom:blocage}, http_req_duration{nom:entree}, http_req_duration{nom:position}, http_req_failed{nom:blocage}, http_req_failed{nom:entree}, http_req_failed{nom:position}' have been crossed"
+
+
+Contrôle de survente — événement 7e1d5c2a-3b4f-4c6d-8e9f-0a1b2c3d4e50
+  places en vente           : 5000
+  billets émis              : 62
+  vendues / bloquées / libres : 62 / 0 / 4938
+  paiements à rembourser    : 0
+
+  1. places avec plusieurs billets  : 0 (attendu : 0)
+  2. billets au-delà du stock       : 62 billets pour 5000 places (attendu : billets <= places)
+  3. billets sans paiement accepté  : 0 (attendu : 0)
+  4. places vendues sans leur billet : 0 (attendu : 0)
+
+RÉSULTAT : ZÉRO SURVENTE
+
+Cumul Analytique :
+blocages	71
+blocagesEnCours	0
+chiffreAffairesCentimes	339000
+ventes:7e1d5c2a-3b4f-4c6d-8e9f-0a1b2c3d4e51	32
+ventes	62
+ventes:7e1d5c2a-3b4f-4c6d-8e9f-0a1b2c3d4e52	30
+retardataires	46
+expirations	9
