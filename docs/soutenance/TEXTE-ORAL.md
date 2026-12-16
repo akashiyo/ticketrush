@@ -162,7 +162,9 @@ Soyons transparents.
 
 **BASTIEN**
 
-Et **tout tourne sur une seule machine**. / À 50 000 acheteurs, / **le zéro survente a tenu**, / mais la File a saturé son processeur. / Nous savons pourquoi, / et quoi corriger.
+Nous avons fait le test complet : / **50 000 acheteurs** / pour **5 000 places**. / Le stock a été **vendu en entier**, / avec **plus de 63 000 tentatives** sur des places déjà prises, / et **pas une seule survente**.
+
+Notre limite, / ce sont **les temps de réponse**. / Tout tourne sur **une seule machine**, / et le Cœur sature. / La solution est connue : / **plusieurs instances du Cœur**, / comme nous l'avons déjà fait pour la File.
 
 Toutes ces limites sont **écrites** dans notre registre de dette. / **Aucune n'est cachée.**
 
