@@ -84,6 +84,8 @@ jobs:
     env:
       # Version réduite du test du sujet (ADR 021) ; le test complet est lancé avant chaque jalon.
       ACHETEURS: "2000"
+      # Deux instances de la File suffisent à 2 000 acheteurs sur les 4 cœurs du runner.
+      FILE_INSTANCES: "2"
       # Par Traefik : la surcouche de charge lance plusieurs instances de la File, sans port direct.
       BASE_FILE: http://localhost:8000/api/file
       BASE_COEUR: http://localhost:3002
@@ -105,13 +107,14 @@ jobs:
       - name: Générer les jetons de l'identité de test
         run: node tests/charge/identite-de-test/generer.mjs "$ACHETEURS"
 
-      # Seulement ce que traverse le parcours d'achat : ni Traefik (accès direct, voir
-      # tests/charge/README.md), ni l'application web, ni l'observabilité.
+      # Seulement ce que traverse le parcours d'achat, ni l'application web ni l'observabilité.
+      # Traefik en fait partie : la surcouche de charge lance plusieurs instances de la File, sans
+      # port direct, et k6 les joint par lui (BASE_FILE, tests/charge/README.md).
       - name: Démarrer la plateforme (surcouche de charge)
         run: >-
           docker compose -f docker-compose.yml -f docker-compose.charge.yml up -d --build --wait
           postgres redis redpanda meilisearch keycloak coeur file-attente faux-paiement
-          identite-de-test
+          identite-de-test traefik
 
       - name: Installer k6
         uses: grafana/setup-k6-action@v1
