@@ -1,4 +1,4 @@
-# TicketRush — texte à lire à l'oral (≈ 10 à 11 minutes)
+# TicketRush — texte à lire à l'oral (≈ 11 à 12 minutes)
 
 > **Comment lire ce texte.**
 > - Les phrases sont courtes : lis **une phrase, puis respire**.
@@ -6,7 +6,7 @@
 > - « / » signifie une **petite pause**, et « (pause) » une vraie pause : on laisse le comité regarder l'écran.
 > - Ce qui est entre **[crochets]** est un **geste à faire**, pas à dire.
 > - **BASTIEN** et **P1** indiquent qui parle. Chacun doit quand même savoir lire la partie de l'autre.
-> - Le temps de chaque partie est indiqué dans son titre. Total : **10 à 11 minutes** en parlant posément, écrans compris, avant la démo.
+> - Le temps de chaque partie est indiqué dans son titre. Total : **11 à 12 minutes** en parlant posément, écrans compris, avant la démo.
 
 ---
 
@@ -46,7 +46,7 @@ Et notre règle a été simple : / **aucun choix technique sans un scénario qui
 
 ---
 
-## 3. L'architecture en un coup d'œil — 1 min
+## 3. L'architecture et nos technologies — 2 min
 
 **BASTIEN**
 
@@ -56,9 +56,27 @@ Tout entre par **une seule porte** : / **Traefik**.
 
 Derrière, / **quatre services** : / **la File d'attente**, / qui reçoit la foule ; / **le Cœur**, / qui gère les réservations ; / **l'Analytique**, / qui compte les ventes en direct ; / et un **faux prestataire de paiement**, / volontairement instable.
 
-Autour : / PostgreSQL, / Redis, / Redpanda, / Keycloak / et Grafana.
+**P1**
 
-Et **tout démarre en une seule commande**.
+Un mot sur nos technologies. / Chacune a **une raison simple**.
+
+**TypeScript partout**, / avec **NestJS** : / un seul langage, / donc chacun de nous peut **lire tout le code**.
+
+**PostgreSQL**, / parce que ses transactions et ses contraintes / **garantissent le zéro survente** / par la base elle-même.
+
+**BASTIEN**
+
+**Redis** pour la file : / une base en mémoire, / qui donne la position d'un acheteur / **en une seule opération**.
+
+**Redpanda** pour les messages : / **compatible Kafka**, / mais **beaucoup plus léger**, / sans Java.
+
+**Keycloak** pour la connexion : / un standard **éprouvé**, / qu'on n'a pas eu à coder, / et qui **sort du chemin critique** pendant le pic.
+
+**Traefik**, / parce qu'il **découvre les services tout seul** / et limite le débit.
+
+Et **Grafana avec OpenTelemetry**, / un standard ouvert : / on voit tout, / **sans dépendre d'un fournisseur**.
+
+Le tout lancé par **Docker Compose**, / en **une seule commande**.
 
 ---
 
