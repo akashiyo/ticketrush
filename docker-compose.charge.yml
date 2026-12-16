@@ -24,6 +24,8 @@ services:
 
   file-attente:
     environment:
+      # 10 % des traces au pic (ADR 017), comme Traefik ci-dessous ; les métriques restent complètes.
+      OTEL_TRACES_SAMPLER_ARG: ${OTEL_TRACES_SAMPLER_ARG:-0.1}
       AUTH_EMETTEUR: http://identite-de-test/charge
       AUTH_JWKS_URL: http://identite-de-test/jwks.json
       # k6 ne résout pas les défis ALTCHA (dette D-010).
@@ -56,6 +58,26 @@ services:
   # Tout le trafic de la File passe par Traefik pendant le test (milliers de requêtes par seconde) :
   # un seul cœur ne suffirait plus au point d'entrée.
   traefik:
+    # Même commande que docker-compose.yml, plus l'échantillonnage des traces au pic (ADR 017) :
+    # Traefik commence chaque trace et les services suivent sa décision (parentbased). À 100 %, le
+    # Collector et Tempo dépassaient leurs 2 Go à 50 000 acheteurs (16/12/2026 : processus tués,
+    # puis Traefik redémarré en pleine vente). Garder les deux listes identiques.
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --providers.file.filename=/etc/traefik/secours.yml
+      - --entrypoints.web.address=:80
+      - --ping=true
+      - --log.level=INFO
+      - --tracing.otlp=true
+      - --tracing.otlp.http.endpoint=http://observabilite:4318/v1/traces
+      - --tracing.serviceName=traefik
+      - --tracing.sampleRate=${OTEL_TRACES_SAMPLER_ARG:-0.1}
+      - --metrics.otlp=true
+      - --metrics.otlp.http.endpoint=http://observabilite:4318/v1/metrics
+      - --metrics.otlp.explicitBoundaries=0.005,0.01,0.025,0.05,0.1,0.2,0.3,0.5,0.75,1,2,3,5,10
+      - --metrics.otlp.addRoutersLabels=true
+      - --metrics.otlp.pushInterval=10s
     deploy:
       resources:
         limits:
@@ -64,11 +86,21 @@ services:
 
   coeur:
     environment:
+      OTEL_TRACES_SAMPLER_ARG: ${OTEL_TRACES_SAMPLER_ARG:-0.1}
       AUTH_EMETTEUR: http://identite-de-test/charge
       AUTH_JWKS_URL: http://identite-de-test/jwks.json
     labels:
       traefik.http.middlewares.coeur-debit.ratelimit.average: "100000"
       traefik.http.middlewares.coeur-debit.ratelimit.burst: "100000"
+
+  # Le Cœur appelle le faux paiement et publie vers l'Analytique : même échantillonnage.
+  faux-paiement:
+    environment:
+      OTEL_TRACES_SAMPLER_ARG: ${OTEL_TRACES_SAMPLER_ARG:-0.1}
+
+  analytique:
+    environment:
+      OTEL_TRACES_SAMPLER_ARG: ${OTEL_TRACES_SAMPLER_ARG:-0.1}
 
 # Écrits par tests/charge/identite-de-test/generer.mjs (dossier ignoré par git).
 secrets:
