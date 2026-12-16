@@ -78,6 +78,27 @@ OpenTelemetry Collector → Prometheus · Tempo · Loki · Grafana (tableau de b
 
 > « **Quatre unités déployables** : le Cœur, la File d'attente, l'Analytique et le faux prestataire de paiement. Autour, l'infrastructure : Traefik, Keycloak, PostgreSQL, Redis, Redpanda, Meilisearch et la pile d'observabilité. **Tout démarre en une commande**, `docker compose up`. »
 
+### 3.1 Pourquoi ces technologies (en une phrase chacune)
+
+À garder en tête pour en parler simplement, ou pour répondre au comité. Chaque choix vient d'un ADR.
+
+| Technologie | Pourquoi on l'a choisie | Avantage principal | Écartée à sa place | ADR |
+|---|---|---|---|---|
+| **TypeScript** (partout) | Un seul langage du navigateur aux services et aux tests | Chacun peut lire et défendre **tout** le code ; types partagés entre front et back | Java/Spring, Go (deux langages à maîtriser) | 020 |
+| **NestJS** | Il impose des modules et l'injection de dépendances | L'architecture hexagonale s'y écrit directement ; Kafka et tâches planifiées intégrés | Express seul (aucune structure) | 020 |
+| **React + Vite** | Une application statique, rapide à construire | Servie par Nginx et mise en cache facilement au pic | — | 020 |
+| **PostgreSQL** | Transactions fiables et contraintes `UNIQUE` | Garantit le **zéro survente** par la base elle-même, et isole les organisateurs (RLS) | MongoDB (pas de contrainte d'unicité aussi directe) | 003, 004 |
+| **Drizzle** | Un ORM léger qui laisse écrire le SQL | L'`UPDATE` atomique de l'ADR 003 s'écrit tel quel | Prisma (trop abstrait pour ce SQL) | 020 |
+| **Redis** | Base en mémoire, avec des structures toutes faites | Le **sorted set** donne la position dans la file en une opération, très vite | Table PostgreSQL (chargerait la base du stock), RabbitMQ (pas de position) | 008 |
+| **Redpanda** | Compatible Kafka, mais en un seul binaire léger | Mêmes garanties que Kafka, sans Java, démarrage rapide, registre de schémas intégré | Apache Kafka (lourd), RabbitMQ (pas de rejeu) | 006 |
+| **Keycloak** | Fournisseur d'identité standard (OIDC + PKCE), auto-hébergé | Sécurité éprouvée sans rien coder ; jetons vérifiés en local, donc **hors du pic** | Authentification maison (risqué), Auth0 (service externe) | 010 |
+| **Traefik** | Point d'entrée qui découvre les services tout seul | Routage, limitation de débit, traces ; routes de secours en 503 | Nginx seul (configuration figée), Kong (plus lourd) | 013 |
+| **Meilisearch** | Moteur de recherche léger et rapide | Recherche tolérante aux fautes, **sans charger la base** de la vente | Recherche PostgreSQL (même instance que la vente), Elasticsearch (1 à 2 Go de RAM) | 014 |
+| **ALTCHA** | Preuve de travail auto-hébergée contre les robots | Invisible pour l'humain, coûteuse pour un robot, sans service tiers | reCAPTCHA (tiers, données personnelles) | 012 |
+| **OpenTelemetry + Grafana** | Standard ouvert pour traces, métriques et journaux | Les services ne dépendent d'aucun outil : on peut en changer sans toucher au code | Datadog (payant), ELK (lourd) | 017 |
+| **Docker Compose** | Toute la plateforme décrite dans un fichier | **Une seule commande** pour tout lancer, avec contrôles de santé et limites | Kubernetes d'emblée (trop lourd pour le projet) | 022 |
+| **k6** | Tests de charge écrits en JavaScript | Même langage que le reste, et des **seuils** qui font échouer la CI | — | 021 |
+
 ---
 
 ## 4. Les ADR, chacun relié à un scénario d'utilisation (≈ 12 min)
