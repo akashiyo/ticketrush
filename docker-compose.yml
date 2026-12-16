@@ -493,6 +493,12 @@ services:
       dockerfile: apps/web/Dockerfile
     image: ticketrush/web:dev
     restart: unless-stopped
+    # Attend la fin (code 0) du conteneur ponctuel « lecture-grafana-init » : sans service
+    # qui en dépend ainsi, « docker compose up --wait » prend son arrêt pour une erreur
+    # (même mécanisme que keycloak → keycloak-db-init).
+    depends_on:
+      lecture-grafana-init:
+        condition: service_completed_successfully
     labels:
       traefik.enable: "true"
       traefik.http.services.web.loadbalancer.server.port: "80"

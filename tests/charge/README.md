@@ -29,14 +29,20 @@ autant de jetons que d'acheteurs (`ACHETEURS`) : un acheteur = un compte, une po
 
 La vente de démonstration de 5 000 places (`7e1d5c2a-3b4f-4c6d-8e9f-0a1b2c3d4e50`) est chargée
 par le Cœur au démarrage ; le test l'ouvre dans la File (`setup()`). Les acheteurs arrivent à débit
-constant pendant une minute (P-1). Le test vise la File et le Cœur en direct
-(`BASE_FILE=http://localhost:3001`, `BASE_COEUR=http://localhost:3002`) : la limite de débit de
-Traefik, comptée par adresse IP, bloquerait un test lancé depuis une seule machine (dette D-024).
+constant pendant une minute (P-1).
 
-**Passer par Traefik** (dette D-024) : la surcouche de charge relève les limites de débit de Traefik, comptées par adresse IP. Le trafic du test traverse alors le point d'entrée et compte dans les SLO et les alertes (`docs/exploitation/slo.md`) :
+**La File tourne en plusieurs instances** (`FILE_INSTANCES`, 4 par défaut) derrière Traefik : une
+instance Node n'utilise qu'un cœur et sature vers 200 entrées/s, alors que 50 000 acheteurs en 60 s
+en font ~830/s, plus les consultations de position (16/12/2026 : File à 96 % CPU, entrées en échec
+au bout de 60 s). Les instances partagent Redis, et le verrou d'admission n'en laisse admettre
+qu'une par tour (ADR 008). Le port direct 3001 n'existe donc pas en charge : k6 appelle la File
+**par Traefik** (`BASE_FILE`, `http://localhost:8000/api/file` par défaut), dont la surcouche relève
+les limites de débit par adresse IP (dette D-024). Le Cœur reste appelé en direct par défaut
+(`BASE_COEUR=http://localhost:3002`). Pour que tout le trafic du test compte dans les SLO et les
+alertes (`docs/exploitation/slo.md`), passer aussi le Cœur par Traefik :
 
 ```
-BASE_FILE=http://localhost:8000/api/file BASE_COEUR=http://localhost:8000/api ACHETEURS=2000 tests/charge/lancer.sh
+BASE_COEUR=http://localhost:8000/api ACHETEURS=2000 tests/charge/lancer.sh
 ```
 
 La surcouche fournit aussi à la File des secrets fixes (dette D-015) : elle peut redémarrer pendant le test sans invalider les jetons d'admission déjà remis. Choisir l'un ou l'autre accès par défaut, et en CI, reste à décider avec P1.

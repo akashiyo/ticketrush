@@ -6,9 +6,9 @@
 // serveur (ADR 009), sans bloquer un acheteur virtuel k6 pendant toute l'attente.
 // ALTCHA est désactivé par docker-compose.charge.yml (dette D-010).
 //
-// Variables : BASE_FILE (accès direct à la File par défaut ; http://localhost:8000/api/file pour
-// passer par Traefik, voir README), DEBIT (acheteurs admis par
-// seconde, 200 par défaut, ADR 008), ATTENTE_MAX_SEC (abandon au-delà, 600 par défaut).
+// Variables : BASE_FILE (par défaut Traefik, http://localhost:8000/api/file : la surcouche de charge
+// lance plusieurs instances de la File derrière lui, sans port direct ; voir README), DEBIT
+// (acheteurs admis par seconde, 200 par défaut, ADR 008), ATTENTE_MAX_SEC (abandon au-delà, 600).
 
 /* global __ENV, open */
 
@@ -17,7 +17,7 @@ import { SharedArray } from "k6/data";
 import http from "k6/http";
 import { Counter, Trend } from "k6/metrics";
 
-const BASE_FILE = __ENV.BASE_FILE || "http://localhost:3001";
+const BASE_FILE = __ENV.BASE_FILE || "http://localhost:8000/api/file";
 const DEBIT = Number(__ENV.DEBIT || 200);
 const ATTENTE_MAX_SEC = Number(__ENV.ATTENTE_MAX_SEC || 600);
 const FICHIER_JETONS = "../identite-de-test/sortie/jetons.json";

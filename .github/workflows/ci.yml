@@ -84,7 +84,8 @@ jobs:
     env:
       # Version réduite du test du sujet (ADR 021) ; le test complet est lancé avant chaque jalon.
       ACHETEURS: "2000"
-      BASE_FILE: http://localhost:3001
+      # Par Traefik : la surcouche de charge lance plusieurs instances de la File, sans port direct.
+      BASE_FILE: http://localhost:8000/api/file
       BASE_COEUR: http://localhost:3002
 
     steps:

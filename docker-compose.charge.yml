@@ -35,6 +35,15 @@ services:
     secrets:
       - file-cle-jetons
       - file-altcha-secret
+    # Plusieurs instances derrière Traefik (scénarios P-1, P-5) : une instance Node n'utilise qu'un
+    # cœur et sature vers 200 entrées/s, loin des ~830/s de 50 000 acheteurs en 60 s. Les instances
+    # partagent Redis ; le verrou d'admission fait admettre une seule instance par tour (ADR 008), et
+    # la clé fixe des jetons ci-dessus les rend valides quelle que soit l'instance. Nombre réglable :
+    # FILE_INSTANCES. Le port direct 3001 est retiré (un port ne se partage pas entre instances) :
+    # k6 passe par Traefik (BASE_FILE, tests/charge/README.md).
+    ports: !reset []
+    deploy:
+      replicas: ${FILE_INSTANCES:-4}
     # Limites de débit de Traefik relevées (D-024) : elles sont comptées par adresse IP, et k6
     # lancé d'une seule machine serait bloqué. Le test passe alors par Traefik, comme les
     # acheteurs, et son trafic compte dans les SLO (docs/exploitation/slo.md).
@@ -43,6 +52,15 @@ services:
       traefik.http.middlewares.file-debit.ratelimit.burst: "100000"
       traefik.http.middlewares.file-debit-entree.ratelimit.average: "100000"
       traefik.http.middlewares.file-debit-entree.ratelimit.burst: "100000"
+
+  # Tout le trafic de la File passe par Traefik pendant le test (milliers de requêtes par seconde) :
+  # un seul cœur ne suffirait plus au point d'entrée.
+  traefik:
+    deploy:
+      resources:
+        limits:
+          cpus: "3"
+          memory: 512m
 
   coeur:
     environment:
